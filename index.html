@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>なぞの研究所から だっしゅつせよ！</title>
+<style>
+  :root{
+    --ink:#22303c; --night:#17323b; --wall:#2f5d62; --paper:#fff8e7; --brass:#e0a526; --good:#2b8a3e; --bad:#c92a2a;
+    --font:"UD デジタル 教科書体 NK-R","UD Digi Kyokasho NK-R","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--night);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+  button{font-family:inherit;color:inherit;cursor:pointer}
+  #app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1400px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #top{display:flex;align-items:center;gap:8px;padding:6px 10px;color:#fff;flex-wrap:wrap}
+  #room{font-size:20px;font-weight:700;margin-right:auto;white-space:nowrap}
+  #time{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 6px}
+  .hud{border:0;border-radius:10px;background:#f4d58d;color:var(--ink);font-size:17px;font-weight:700;padding:8px 14px;min-height:42px;white-space:nowrap}
+  .hud.sub{background:#cfe3e2}
+  #debug:not([hidden]){display:flex;gap:8px;align-items:center;padding:0 10px 4px;color:#9fb8ba;font-size:14px}
+  #debug button{border:1px solid #9fb8ba;border-radius:8px;background:none;color:#e9f1ef;font-size:14px;padding:4px 12px;min-height:30px;white-space:nowrap}
+  #pop.dark{background:#04090bf2}
+  .pic{width:100%;display:block;margin:4px 0}
+  .diary{font-size:19px}.diary em{color:#e03131;font-style:normal;font-weight:700;font-size:1.35em}
+  .rec.small{font-size:17px}.rec.small th,.rec.small td{padding:4px}
+  #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px}
+  #scene{width:100%;height:100%;display:block;touch-action:none}
+  #scene text{font-family:var(--font);pointer-events:none}
+  #scene [data-act]{cursor:pointer}
+  #flood,#flows,#sand,#peb{pointer-events:none} /* 見えない絵が タップの じゃまを しないように */
+  #msg{margin:6px 10px 0;background:var(--paper);border-radius:12px;padding:8px 16px;font-size:19px;line-height:1.45;min-height:72px;display:flex;align-items:center;white-space:pre-line}
+  #bag{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;min-height:86px;touch-action:none}
+  #bag .lab{color:#cfe3e2;font-size:15px;white-space:nowrap}
+  .item{width:80px;height:72px;flex:none;border:3px solid transparent;border-radius:12px;background:#e9f1ef;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;touch-action:none}
+  .item svg{width:52px;height:46px;pointer-events:none}
+  .item span{font-size:11px;line-height:1.1;pointer-events:none;white-space:nowrap}
+  .item.on{border-color:var(--brass);background:#fff3c4}
+  #ghost{position:fixed;width:70px;height:62px;pointer-events:none;z-index:30;display:none;transform:translate(-50%,-60%)}
+  #ghost svg{width:100%;height:100%}
+  #pop{position:fixed;inset:0;background:rgba(10,25,30,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
+  #pop.on{display:flex}
+  #card{background:var(--paper);border-radius:18px;padding:20px 24px;max-width:720px;width:100%;max-height:94vh;overflow:auto;font-size:18px;line-height:1.6}
+  #card h1{font-size:30px;margin:0 0 8px;line-height:1.3;text-wrap:balance}
+  #card h2{font-size:23px;margin:0 0 8px}
+  #card p{margin:6px 0}
+  #card ul{margin:6px 0;padding-left:1.3em}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn{border:0;border-radius:12px;background:var(--wall);color:#fff;font-size:19px;font-weight:700;padding:11px 20px;min-height:48px}
+  .btn.sub{background:#d9d2bd;color:var(--ink)}
+  .keypad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin-top:10px}
+  .keypad button{font-size:26px;border:0;border-radius:12px;background:#cfe3e2;height:56px;font-weight:700}
+  #code{font-size:38px;letter-spacing:.35em;text-align:center;background:#22303c;color:#9ff0c0;border-radius:10px;padding:6px 0 6px .35em;min-height:64px}
+  .keypad .small{font-size:17px}
+  .keypad.wide{grid-template-columns:repeat(6,minmax(44px,78px))}
+  .field{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:3px solid #d9d2bd;border-radius:12px;padding:8px 12px;margin:6px 0;font-size:17px;line-height:1.4}
+  .field span{flex:1}.field b{flex:none;min-width:150px;background:#22303c;color:#9ff0c0;border-radius:8px;padding:6px 10px;font-size:22px;text-align:center;min-height:42px}
+  .field.on{border-color:var(--brass);background:#fff3c4}
+  .kana{display:flex;gap:4px;justify-content:center;margin-top:8px}
+  .kana div{display:flex;flex-direction:column;gap:4px;flex:1;max-width:58px}
+  .kana button,.kana i{height:40px;font-size:22px;border:0;border-radius:8px;background:#cfe3e2;padding:0}
+  .kana i{background:none}
+  .row.tight{margin-top:8px;justify-content:center}.row.tight .btn{font-size:17px;padding:8px 16px;min-height:44px}
+  #ng{color:var(--bad);font-weight:700;min-height:1.6em;text-align:center}
+  .rec{width:100%;border-collapse:collapse;background:#fff;font-size:20px}.rec th,.rec td{border:2px solid #8a7a55;padding:8px;text-align:center}.rec th{background:#f1e3c6}
+  .memo{background:#fff;border-left:6px solid var(--brass);padding:8px 14px;margin:8px 0;border-radius:6px}
+  button:focus-visible{outline:3px solid #1c7ed6;outline-offset:2px}
+  @keyframes rain{to{transform:translate(-8px,40px)}}
+  .rain{animation:rain .5s linear infinite}
+  @keyframes fl{50%{transform:scaleY(1.18)}}
+  .fire{animation:fl .35s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  @media (max-width:700px){#bag{flex-wrap:wrap;gap:5px}.item{width:66px;height:62px}.item svg{width:40px;height:34px}.item span{font-size:10px}#msg{font-size:16px;min-height:64px}#room,#time{font-size:16px}.hud{font-size:14px;padding:6px 9px}#card{font-size:16px;padding:16px}#card h1{font-size:24px}}
+  @media (prefers-reduced-motion:reduce){.rain,.fire{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="room"></div>
+    <div id="time"></div>
+    <button class="hud sub" id="bMemo">博士のメモ</button>
+    <button class="hud sub" id="bHint">ヒント</button>
+    <button class="hud sub" id="bMenu">メニュー</button>
+  </div>
+  <div id="debug" hidden>デバッグ：<button id="dNew">最初から</button><button id="dAll">全部 開ける</button><button id="dRoom">この部屋だけ やり直す</button></div>
+  <div id="stage"><svg id="scene" viewBox="0 0 960 588" role="img" aria-label="研究所の部屋"></svg></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="bag"></div>
+</div>
+<div id="ghost"></div>
+<div id="pop"><div id="card" role="dialog" aria-modal="true"></div></div>
+
+<script>
+'use strict';
+/* ============ 設定（ここを直す） ============ */
+const HINT_SEC = 60;        // ヒント1つで 足される 時間（秒）
+const DEBUG = true;         // デバッグボタンを 出す（授業の前に false に する）
+const JUNK_MAX = 3;         // ガラクタが この数に なると 停電
+const CODE = '407';         // 食塩で 出てくる 番号（気象室の 箱）
+const PEND_CM = 60;         // 左の ふりこの 長さ
+const KEY = 'rika-dasshutsu-v3';
+
+/* ---- 薬品室：知識で 解く 謎  ----
+   A＝食塩、B＝チョークの粉、C＝ミョウバン。名前は 画面に 出さない。どれも 水50mLに 25g 入っている。
+   数は 一般に 知られている とける量（水50mLあたり）。学校の 教科書の 表と ちがえば ここを 合わせる */
+const PUT_G = 25;
+const DISSOLVE = {
+  A:{ 20:17.9, 30:18.1, 40:18.2, 50:18.4, 60:18.5 },
+  C:{ 20:5.7, 30:8.3, 40:11.9, 50:18.2, 60:28.7 },
+};
+// まとめて 答え合わせを する 問題。1つでも ちがうと「どれかが ちがう」と だけ 言う
+const QUIZ = {
+  nums:{ title:'てんびんの箱：3つの数', kind:'num', ng:'3つの 数の どれかが ちがう。', qs:[
+    ['水120gに 食塩18gを とかした。できた 食塩水は 何g？', ['138']],
+    ['水80gに 食塩を ぜんぶ とかしたら、95gの 食塩水が できた。とかした 食塩は 何g？', ['15']],
+    ['20℃の 水50mLに ミョウバンを 25.7g 入れて、よく かきまぜた。とけのこりは 何g？', ['20']],
+  ] },
+  words:{ title:'アルコールの箱：3つの言葉', kind:'kana', ng:'3つの 言葉の どれかが ちがう。', qs:[
+    ['とけのこりの つぶを、紙で こして 取りのぞく ことを、何という？（2文字）', ['ろか']],
+    ['食塩の とけた水から 食塩を 取り出すには、熱して 水を ○○○○○ させる。（5文字）', ['じょうはつ']],
+    ['ものが 水に とけて、すき通った 液を、何という？（6文字）', ['すいようえき']],
+  ] },
+  flow:{ title:'川のもけいの箱：水の 3つのはたらき', kind:'kana', book:'流れる水のはたらき', ng:'3つの 言葉の どれかが ちがう。', qs:[
+    ['流れる水が、地面を けずる はたらき（5文字）', ['しんしょく']],
+    ['流れる水が、石や 土を 運ぶ はたらき（4文字）', ['うんぱん']],
+    ['流れる水が、石や 土を 積もらせる はたらき（4文字）', ['たいせき']],
+  ] },
+  pair:{ title:'くらべる箱：どの2つを くらべる？', kind:'num', book:'ふりこ', top:() => pairTable(), ng:'3つの 答えの どれかが ちがう。', qs:[
+    ['「重さ」で 1往復の時間が 変わるかを 調べるには、どれと どれ？（番号を 2つ）', ['12', '21']],
+    ['「ふれはば」で 変わるかを 調べるには、どれと どれ？', ['34', '43']],
+    ['「長さ」で 変わるかを 調べるには、どれと どれ？', ['14', '41']],
+  ] },
+  medaka:{ title:'水そうの箱：おすは どれ？', kind:'num', book:'メダカ', top:() => fishTank(), ng:'ちがうようだ。', qs:[
+    ['おすの メダカの 番号を、小さい順に ぜんぶ', ['245']],
+  ] },
+  exit:{ title:'出口の 合言葉', kind:'kana', book:'', ng:'ちがうようだ。博士の日記を 読み返そう。', qs:[
+    ['博士の日記の 赤い字を、1ページから 順に ならべると…（4文字）', ['はれのひ']],
+  ] },
+};
+// 停電の ときの 問題（ほかの 謎の 答えに ならない もの）
+const DARK = [
+  ['花粉が、めしべの 先に つくことを、何という？（4文字）', ['じゅふん']],
+  ['種子が 芽を 出すことを、何という？（3文字）', ['はつが']],
+  ['ふりこの 1往復の時間は、ふりこの 何で 決まる？（3文字）', ['ながさ']],
+  ['日本の 天気は、およそ どの方角から 変わってくる？（2文字）', ['にし']],
+  ['種子の中にある、発芽の ための 養分の 名前は？（4文字）', ['でんぷん']],
+];
+
+const ROOMS = { hall:'ろうか', lab:'薬品室', sky:'気象室', river:'川の研究室', clock:'時計の部屋', green:'温室', store:'倉庫', exit:'出口' };
+const ITEMS = {
+  lamp:'ランプ', match:'マッチ', k1:'気象室のカギ', k2:'川のカギ', k3:'時計のカギ',
+  b3:'レンガ 3', b5:'レンガ 5', b6:'レンガ 6', b10:'レンガ 10', omori:'50gのおもり', ice:'氷（？）', ice2:'氷', alc:'アルコール',
+  roshi:'ろ紙', fert:'肥料', lens:'虫めがね', kessho:'結晶', seed:'ヘチマの種子', mizu:'バケツの水', fude:'筆', hari:'時計のはり',
+  j1:'こげた かたまり', j2:'さびた 歯車', j3:'ぬれた 紙くず',
+};
+const JUNK = ['j1', 'j2', 'j3'];
+// 博士の日記（赤い字を つなぐと 出口の 合言葉）。[文, 赤い字]
+const DIARY = [
+  ['はげしい雨が つづいている。川の水が ふえてきた。', 'は'],
+  ['これ以上 ふえると 大水になる。みんなは まだ 研究所に いる。', 'れ'],
+  ['今、外に出るのは きけんだ。とびらの カギを しめよう。', 'の'],
+  ['ひとりも けがを させたくない。雨が やめば、理科の力で 出られるはずだ。', 'ひ'],
+];
+// 博士のメモ（謎を 解くと ふえる。理科の きまり 1文ずつ）
+const NOTES = {
+  alum:'ミョウバンは、水の温度を上げると とける量が大きくふえる。食塩は ほとんど変わらない。',
+  mass:'ものが水にとけても、全体の重さは変わらない。水の重さ＋とかしたものの重さ＝水よう液の重さ。',
+  word:'ろ過では、とけのこりだけが紙に残る。とけているものは 紙を通りぬける。',
+  sky:'日本付近の雲は、およそ西から東へ動く。天気も西から変わっていく。',
+  salt:'食塩水を冷やしても、食塩は ほとんど出てこない。水をじょう発させると取り出せる。',
+  stone:'上流の石は大きくて角ばっている。下流の石は小さくて丸い。',
+  river:'雨で水の量がふえると流れが速くなり、大きな石まで運ぶ。多すぎると大水になる。',
+  pend:'ふりこが1往復する時間は、ふりこの長さで決まる。重さや ふれはばでは変わらない。',
+  turn:'「1往復」は、行って もどること。かた道2回で1往復。',
+  cool:'ミョウバンを とかした水を 冷やすと、とけきれなくなった ミョウバンが つぶになって 出てくる。',
+  water:'水の量を ふやすと、とける量も ふえる。食塩は、温めるより 水を ふやす方が とける。',
+  flow:'流れる水には、しん食・運ぱん・たい積の はたらきがある。曲がった所は、外側の流れが速く、けずられる。',
+  sprout:'種子の発芽には、水・空気・適当な温度が いる。日光や 肥料は いらない。',
+  grow:'植物が よく育つには、日光と 肥料も いる。',
+  poll:'おしべの花粉が めしべの先に つくと、めしべの もとが 実になる。ヘチマは おばなと めばなが 分かれている。',
+  medaka:'メダカの おすは、せびれに 切れこみがあり、しりびれが 平行四辺形に 近い。',
+  pair:'調べたい 条件だけを 変えて、ほかの 条件は そろえて くらべる。',
+};
+
+/* ============ 今の ようす ============ */
+const fresh = () => ({
+  room:'hall', items:[], sel:null, sec:0, pen:0, hints:{}, notes:[], done:false, demo:false,
+  open:{lab:true, sky:false, river:false, clock:false, green:false, store:true, exit:true},
+  cab:false, drawer:false, lampAt:'cab', lit:false, goal:60, fuel:true, t:{A:20, B:20, C:20}, gotK1:false,
+  ans:{nums:['', '', ''], words:['', '', ''], flow:['', '', ''], pair:['', '', ''], medaka:[''], exit:[''], dark:['']},
+  solved:{nums:false, words:false, flow:false, pair:false, medaka:false, exit:false}, gotB5:false,
+  wetA:false, iceA:false, cryst:0,                 // A：水が ふえた・氷が とけた／C：0 なし・1 つぶが 出た・2 取った
+  got:{},                                          // 1回だけ 取れる もの
+  pages:[], dark:null,                             // 博士の日記・停電の 問題
+  turn:'right',                                    // 荷物ロボットの 向き
+  g:{seed:null, wet:false, warm:false, hot:0, cover:true, fert:false, stage:0, pollen:false, poll:false}, // 温室
+  bend:[], bendOK:false, hand:false,               // 川のもけい・時計のはり
+  day:0, dl:['？','？','？'], fc:['?','?','?'], sky:false, cloud:2, dry:0, box:false, gotB10:false,
+  stones:{up:null, mid:null, low:null}, stoneSel:null, wall1:false, order:['close','wait','open'], ordSel:null,
+  rock:true, cave:false, hung:false, len:30, amp:20, wall2:false, bell:false,
+  br:{river:null, clock:null, exit:null, r1:null, r2:null}, clear:false,
+});
+let S = fresh(), busy = false, msgText = '', lastTick = 0;
+let playing = false; // はじめの カードで えらぶ 前は 記録しない（「つづきから」の 記録を 消さないため）
+const $ = id => document.getElementById(id);
+const has = i => S.items.includes(i);
+const rain = () => S.cloud === 1;
+const give = i => { if (!has(i)) S.items.push(i); };
+const take = i => { S.items = S.items.filter(x => x !== i); if (S.sel === i) S.sel = null; };
+const note = n => { if (!S.notes.includes(n)) S.notes.push(n); };
+const page = n => { if (!S.pages.includes(n)) S.pages.push(n); }; // 博士の日記の n ページ目（1〜4）
+// まちがえると ガラクタが 1つ ふえる。たまると 停電。足す 文を 返す
+function junk() {
+  const j = JUNK.find(x => !has(x)); if (j) give(j);
+  const n = JUNK.filter(has).length;
+  if (n >= JUNK_MAX) { if (S.dark === null) S.dark = Math.floor(Math.random() * DARK.length); setTimeout(darkCard, 900); }
+  return `（ガラクタ「${ITEMS[j || 'j3']}」が ふえた。${JUNK_MAX}つで 停電）`;
+}
+const say = t => { msgText = t; $('msg').textContent = t; };
+const save = () => { if (!playing || S.demo) return; // 先生用は 記録しない
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+
+/* ============ 音（小さな ピコッ） ============ */
+let ac = null, mute = false;
+function beep(list) {
+  if (mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    list.forEach(([f, at, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; o.type = 'triangle';
+      g.gain.setValueAtTime(.12, ac.currentTime + at);
+      g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + at + d);
+      o.connect(g).connect(ac.destination); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + d);
+    });
+  } catch (e) {}
+}
+const sGet = () => beep([[660, 0, .12], [880, .1, .2]]);
+const sOpen = () => beep([[523, 0, .15], [659, .12, .15], [784, .24, .3]]);
+const sBad = () => beep([[220, 0, .25]]);
+const sBell = () => beep([[880, 0, 1], [880, .7, 1], [880, 1.4, 1.2]]);
+
+/* ============ 絵の 道具 ============ */
+const T = (x, y, s, size = 18, fill = '#22303c', anchor = 'middle', more = '') =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" ${more}>${s}</text>`;
+const R = (x, y, w, h, fill, rx = 0, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${more}/>`;
+const A = (act, inner, label = '') => `<g data-act="${act}" ${label ? `aria-label="${label}"` : ''}>${inner}</g>`;
+const button = (act, x, y, w, h, s, fill = '#2f9e44') =>
+  A(act, R(x, y + 3, w, h, '#00000040', 10) + R(x, y, w, h, fill, 10) + T(x + w / 2, y + h / 2 + 7, s, 19, '#fff', 'middle', 'font-weight="700"'), s);
+
+const brickArt = (x, y, n, s = 1) => `<g transform="translate(${x},${y}) scale(${s})">` +
+  R(-28, -19, 56, 38, '#b5482e', 4, 'stroke="#7c2d1b" stroke-width="3"') + R(-23, -15, 46, 4, '#d1694c', 2) +
+  T(0, 10, n, 26, '#fff', 'middle', 'font-weight="700"') + '</g>';
+const alcArt = (x, y) => `<g transform="translate(${x},${y})">` + R(-8, -24, 16, 9, '#495057', 2) + '<path d="M-7 -15 H7 V-8 L16 0 V22 H-16 V0 L-7 -8Z" fill="#e5dbff" stroke="#49606e" stroke-width="2.5"/>' + R(-14, 6, 28, 14, '#b197fc', 2) + '</g>';
+const lampArt = (x, y, lit, fuel = S.fuel) => `<g transform="translate(${x},${y})">` +
+  (lit ? '<g class="fire"><path d="M0 -62 Q15 -42 8 -30 Q0 -22 -8 -30 Q-15 -42 0 -62Z" fill="#ff922b"/><path d="M0 -46 Q7 -36 3 -29 Q-3 -27 -4 -33Z" fill="#ffe066"/></g>' : '') +
+  R(-3, -32, 6, 10, '#f1f3f5') + R(-10, -24, 20, 9, '#868e96', 2) +
+  '<path d="M-9 -15 Q-27 -6 -23 10 Q-18 18 0 18 Q18 18 23 10 Q27 -6 9 -15Z" fill="#d0ebff" stroke="#49606e" stroke-width="2.5"/>' +
+  (fuel ? '<path d="M-23 4 Q0 0 23 4 L23 10 Q18 17 0 17 Q-18 17 -23 10Z" fill="#b197fc" opacity=".75"/>' : '') + '</g>';
+const keyArt = (x, y, c = '#e67700', s = 1) => `<g transform="translate(${x},${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round">` +
+  '<circle cx="-15" cy="0" r="9"/><path d="M-6 0 H22 M13 0 V9 M21 0 V10"/></g>';
+// ミョウバンの 大きな結晶（正八面体）
+const crystalArt = (x, y, s = 1) => `<g transform="translate(${x},${y}) scale(${s})"><path d="M0 -26 L26 0 L0 26 L-26 0Z" fill="#e7f5ff" stroke="#74a9cf" stroke-width="2.5"/><path d="M-26 0 L-6 7 L26 0 M0 -26 L-6 7 L0 26" fill="none" stroke="#74a9cf" stroke-width="2"/></g>`;
+const stoneArt = { // 上流・中流・下流の 石
+  up:(x, y) => `<path transform="translate(${x},${y})" d="M-38 22 L-30 -18 L-6 -32 L22 -24 L38 2 L30 26 L-8 30Z" fill="#8d99a6" stroke="#4d5966" stroke-width="3"/><path transform="translate(${x},${y})" d="M-30 -18 L-4 -4 L22 -24 M-4 -4 L-8 30" stroke="#6b7885" stroke-width="2.5" fill="none"/>`,
+  mid:(x, y) => `<path transform="translate(${x},${y})" d="M-24 8 Q-24 -12 -8 -17 Q14 -20 24 -4 Q26 14 8 18 Q-16 20 -24 8Z" fill="#a3aeb9" stroke="#4d5966" stroke-width="3"/>`,
+  low:(x, y) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="10" fill="#c3ccd4" stroke="#4d5966" stroke-width="3"/>`,
+};
+const ICON = {
+  lamp:() => lampArt(0, 8, false), alc:() => alcArt(0, 2),match:() => R(-26, -14, 52, 30, '#ffd8a8', 4, 'stroke="#d9480f" stroke-width="3"') + T(0, 7, 'マッチ', 15, '#d9480f'),
+  k1:() => keyArt(-3, 0, '#e67700', 1.1), k2:() => keyArt(-3, 0, '#1c7ed6', 1.1), k3:() => keyArt(-3, 0, '#9c36b5', 1.1),
+  b3:() => brickArt(0, 0, 3), b5:() => brickArt(0, 0, 5), b10:() => brickArt(0, 0, 10),
+  omori:() => '<path d="M0 -24 V-14" stroke="#495057" stroke-width="4"/><circle cx="0" cy="4" r="19" fill="#868e96" stroke="#495057" stroke-width="3"/>' + T(0, 10, '50g', 15, '#fff'),
+  // 氷の 中に、うっすら レンガと 数字
+  ice:() => R(-24, -22, 48, 44, '#c5e6fb', 6, 'stroke="#4dabf7" stroke-width="3"') + R(-15, -10, 30, 20, '#e3c3ba', 2, 'opacity=".55"') + T(0, 8, '6', 20, '#b98f85', 'middle', 'opacity=".5"') + '<path d="M-17 -12 L-8 -17 M8 16 L17 10" stroke="#fff" stroke-width="3"/>',
+  ice2:() => R(-24, -22, 48, 44, '#c5e6fb', 6, 'stroke="#4dabf7" stroke-width="3"') + '<path d="M-17 -12 L-8 -17 M8 16 L17 10" stroke="#fff" stroke-width="3"/>',
+  b6:() => brickArt(0, 0, 6),
+  roshi:() => '<path d="M-22 -18 H22 L0 22Z" fill="#fff" stroke="#8a98a5" stroke-width="3"/><path d="M0 -18 V22" stroke="#ced4da" stroke-width="2"/>',
+  fert:() => '<path d="M-17 -22 H17 L22 22 H-22Z" fill="#8ce99a" stroke="#2b8a3e" stroke-width="3"/>' + T(0, 8, '肥料', 17, '#1b5e2a'),
+  lens:() => '<circle cx="-5" cy="-6" r="15" fill="#e7f5ff" stroke="#495057" stroke-width="4"/><path d="M6 5 L20 20" stroke="#8a5a34" stroke-width="7" stroke-linecap="round"/>',
+  kessho:() => crystalArt(0, 0, 1),
+  seed:() => '<ellipse cx="-8" cy="0" rx="9" ry="13" fill="#3b3b3b" stroke="#111" stroke-width="2"/><ellipse cx="11" cy="3" rx="9" ry="13" fill="#4a4a4a" stroke="#111" stroke-width="2"/>',
+  mizu:() => '<path d="M-20 -12 H20 L15 22 H-15Z" fill="#74c0fc" stroke="#49606e" stroke-width="3"/><path d="M-20 -12 Q0 -34 20 -12" fill="none" stroke="#49606e" stroke-width="3"/>',
+  fude:() => '<path d="M-18 18 L10 -10" stroke="#c98d1b" stroke-width="7" stroke-linecap="round"/><path d="M6 -14 L14 -6 L24 -24Z" fill="#fff" stroke="#495057" stroke-width="2"/>',
+  hari:() => '<path d="M0 12 V-22 M0 12 L18 2" stroke="#22303c" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="12" r="6" fill="#e0a526"/>',
+  j1:() => '<path d="M-20 14 Q-24 -8 -6 -12 Q4 -24 16 -10 Q28 4 16 16 Q0 24 -20 14Z" fill="#343a40"/><circle cx="-4" cy="2" r="4" fill="#5c636a"/><circle cx="9" cy="6" r="3" fill="#5c636a"/>',
+  j2:() => '<circle r="17" fill="#a0522d" stroke="#6b3410" stroke-width="8" stroke-dasharray="9 6"/><circle r="6" fill="#e9f1ef"/>',
+  j3:() => '<path d="M-20 8 L-12 -16 L4 -10 L18 -18 L22 6 L8 18 L-8 14Z" fill="#cbd5d1" stroke="#8a98a5" stroke-width="3"/><path d="M-10 -2 L6 2 M-4 8 L12 4" stroke="#8a98a5" stroke-width="2"/>',
+};
+const icon = i => `<svg viewBox="-36 -34 72 64">${ICON[i]()}</svg>`;
+
+function windowArt(x, y, w = 130, h = 110) {
+  const id = 'w' + x + y;
+  let sky;
+  if (rain()) {
+    sky = R(x, y, w, h, '#7b8b99') + '<g class="rain" stroke="#dbe9f4" stroke-width="2.5">' +
+      Array.from({ length: 28 }, (_, i) => { const a = x + (i * 37) % (w + 20), b = y - 40 + (i * 53) % (h + 40); return `<path d="M${a} ${b} l-4 20"/>`; }).join('') + '</g>' +
+      `<path d="M${x} ${y + 8} q20 22 40 8 q18 20 40 6 q22 20 ${w - 80} 0 V${y} H${x}Z" fill="#56646f"/>`;
+  } else sky = R(x, y, w, h, '#8fd3ff') + `<circle cx="${x + w * .68}" cy="${y + h * .34}" r="17" fill="#ffd43b"/><path d="M${x} ${y + h} v-22 q30 -22 62 -4 q34 -20 ${w - 62} 0 v26Z" fill="#69b578"/>`;
+  return `<clipPath id="${id}">${R(x, y, w, h, '#000')}</clipPath><g clip-path="url(#${id})">${sky}</g>` +
+    `<path d="M${x} ${y} h${w} v${h} h${-w}Z M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}" fill="none" stroke="#f1e3c6" stroke-width="7"/>` +
+    R(x, y + h + 6, w, 22, '#f1e3c6', 4) + T(x + w / 2, y + h + 23, `熊本：${rain() ? '雨' : '晴れ'}`, 15);
+}
+const roomBg = (wall = '#3f7377', floor = '#b98b5e') =>
+  R(0, 0, 960, 588, wall, 14) + Array.from({ length: 12 }, (_, i) => R(i * 80, 0, 2, 440, '#ffffff12')).join('') +
+  R(0, 440, 960, 148, floor, 0) + R(0, 434, 960, 8, '#f1e3c6');
+const paper = (act, x, y, w, h, ls, size = 16) => A(act, R(x + 3, y + 4, w, h, '#00000030', 3) + R(x, y, w, h, '#fff8dc', 3) +
+  ls.map((l, i) => T(x + w / 2, y + 24 + i * size * 1.45, l, size)).join(''), ls.join(''));
+
+/* ---- Scratch 風の ブロック ---- */
+const blockPath = (x, y, w, h) => `M${x} ${y + 5} q0 -5 5 -5 h10 l5 6 h16 l5 -6 h${w - 46} q5 0 5 5 v${h - 10} q0 5 -5 5 h${-(w - 46)} l-5 6 h-16 l-5 -6 h-10 q-5 0 -5 -5Z`;
+const block = (x, y, w, h, c, inner, on) => `<path d="${blockPath(x, y, w, h)}" fill="${c}" stroke="${on ? '#fff' : '#00000045'}" stroke-width="${on ? 4 : 1.5}"/>` + inner;
+const hole = (wall, x, y) => A('hole:' + wall, R(x - 34, y - 23, 68, 46, '#ffffff', 8, 'stroke="#5c4b1a" stroke-width="3" stroke-dasharray="6 4"') +
+  (S.br[wall] ? brickArt(x, y, S.br[wall].slice(1), 1) : T(x, y + 9, '？', 24, '#adb5bd')), '数字のあな');
+const bt = (x, y, s) => T(x, y, s, 19, '#fff', 'start', 'font-weight="700"');
+const panel = (x, y, w, h, title) => R(x, y, w, h, '#d8cfb8', 10, 'stroke="#8a7a55" stroke-width="5"') +
+  Array.from({ length: Math.floor(h / 40) }, (_, i) => R(x + 3, y + 36 + i * 40, w - 6, 1.5, '#b9ad8d')).join('') +
+  R(x + 12, y + 10, w - 24, 32, '#4a4433', 6) + T(x + w / 2, y + 32, title, 18, '#ffe8a3', 'middle', 'font-weight="700"');
+const shutter = (x, y, w, h, ls) => R(x, y, w, h, '#7a8791', 6) +
+  Array.from({ length: Math.floor(h / 22) }, (_, i) => R(x, y + i * 22, w, 2.5, '#5c6770')).join('') +
+  R(x + 20, y + h / 2 - 24 * ls.length / 2 - 18, w - 40, 24 * ls.length + 26, '#ffd43b', 6) +
+  ls.map((l, i) => T(x + w / 2, y + h / 2 - 24 * ls.length / 2 + 14 + i * 24, l, 18)).join('');
+
+/* ============ ろうか ============ */
+function drawHall() {
+  const door = (id, x, c, name) => {
+    const o = S.open[id];
+    return A('door:' + id, R(x - 5, 184, 120, 256, '#4b3621', 4) + R(x, 190, 110, 250, o ? '#ffe8b3' : c, 3) +
+      (o ? `<path d="M${x} 190 L${x + 28} 208 V440 H${x}Z" fill="${c}"/>` + T(x + 70, 330, '入る', 21, '#8a5a00', 'middle', 'font-weight="700"')
+        : R(x + 14, 208, 82, 92, '#ffffff22', 4) + R(x + 14, 316, 82, 100, '#ffffff22', 4) +
+          (id === 'green' ? `<path d="M${x + 55} 268 l28 32 l-28 32 l-28 -32Z" fill="#1b3a24" stroke="#ffd43b" stroke-width="3"/><path d="M${x + 27} 300 l22 8 l34 -8" fill="none" stroke="#ffd43b" stroke-width="2"/>` // 結晶の 形の くぼみ
+            : `<circle cx="${x + 92}" cy="318" r="10" fill="#ffd43b" stroke="#5c4b1a" stroke-width="2"/><path d="M${x + 92} 314 v10" stroke="#222" stroke-width="4"/>`)) +
+      R(x - 3, 146, 116, 34, '#fff8e7', 5, 'stroke="#8a7a55" stroke-width="2"') + T(x + 55, 169, name, 17, '#22303c', 'middle', 'font-weight="700"'), name);
+  };
+  return roomBg('#4a6670', '#9a7650') +
+    door('lab', 18, '#c05b4d', '薬品室') + door('store', 147, '#7a6a58', '倉庫') + door('sky', 276, '#d08c2e', '気象室') + door('river', 405, '#2f7fc1', '川の研究室') +
+    door('green', 534, '#3d8b52', '温室') + door('clock', 663, '#8e4fa8', '時計の部屋') +
+    A('door:exit', R(796, 170, 152, 270, '#222b30', 4) + R(804, 178, 136, 262, '#4f5d65', 3) +
+      R(804, 200, 136, 40, '#2b8a3e', 3) + T(872, 228, '出口', 25, '#fff', 'middle', 'font-weight="700"') + T(872, 330, '行ってみる ▶', 19, '#fff'), '出口') +
+    windowArt(40, 14, 130, 92) +
+    paper('memoHall', 220, 22, 430, 92, ['わしの研究所へようこそ。理科のきまりが', 'わかる者だけが、ここから出られる。', 'まずは薬品室から調べるがよい。  博士'], 18);
+}
+
+/* ============ 薬品室 ============ */
+const tripod = (x, y, act, inner) => A(act, R(x - 62, y - 135, 124, 220, '#fff', 0, 'opacity="0"') + inner +
+  R(x - 52, y, 104, 6, '#3b4650', 3) + `<path d="M${x - 46} ${y + 4} L${x - 54} ${y + 82} M${x + 46} ${y + 4} L${x + 54} ${y + 82}" stroke="#3b4650" stroke-width="6"/>` +
+  (S.lampAt === act.split(':')[1] ? lampArt(x, y + 66, S.lit) : ''));
+function beaker(x, y, name, temp, piles, key, cloudy) { // cloudy：白く にごる（チョークの粉）
+  const hot = temp >= 40, w = 88;
+  return R(x - 42, y - 78, 84, 76, cloudy ? (hot ? '#f3dedb' : '#e9edf0') : hot ? '#ffd3cf' : '#a9dcff', 4, 'opacity=".9"') +
+    (key ? keyArt(x - 3, y - 14, '#e67700', .9) : '') +
+    Array.from({ length: piles }, (_, i) => `<ellipse cx="${x + [-24, 2, 26, -10, 14][i]}" cy="${y - [10, 9, 10, 20, 21][i]}" rx="19" ry="9" fill="#fff" stroke="#8a98a5" stroke-width="2"/>`).join('') +
+    `<path d="M${x - 50} ${y - 116} l6 8 V${y - 2} H${x + 44} V${y - 108} l6 -8" fill="none" stroke="#e7f1f5" stroke-width="5" stroke-linejoin="round"/>` +
+    R(x - w / 2 + 4, y - 108, w - 8, 25, '#fff8e7', 4) + T(x, y - 90, name, name.length > 3 ? 15 : 17, '#22303c', 'middle', 'font-weight="700"') +
+    T(x, y - 48, temp + '℃', 22, hot ? '#c92a2a' : '#1864ab', 'middle', 'font-weight="700"');
+}
+// とけのこりの 山の 数（入れた量 − その温度で とける量。B の チョークの粉は とけない）
+const piles = p => p === 'B' ? 4 : Math.min(5, Math.ceil(Math.max(0, PUT_G - DISSOLVE[p][S.t[p]] * (p === 'A' && S.wetA ? 2 : 1)) / 4)); // 水が 2倍なら とける量も 2倍
+function drawLab() {
+  const L = 92, rad = -8 * Math.PI / 180; // 左（とけた食塩の 分だけ 重い）が 下がった まま
+  const cx = 800, cy = 130, lx = cx - L * Math.cos(rad), ly = cy - L * Math.sin(rad), rx = cx + L * Math.cos(rad), ry = cy + L * Math.sin(rad);
+  const pan = (x, y, inner) => `<path d="M${x} ${y} l-36 84 h72Z" fill="none" stroke="#e7c46a" stroke-width="3"/>` + R(x - 44, y + 84, 88, 8, '#e0a526', 4) + inner;
+  const mini = (x, y, full) => (full ? R(x - 18, y - 24, 36, 22, '#a9dcff') : '') + `<path d="M${x - 19} ${y - 40} V${y - 2} H${x + 19} V${y - 40}" fill="none" stroke="#fff" stroke-width="4"/>`;
+  return roomBg('#587a5f', '#a98258') +
+    // たな
+    A('cab', R(24, 80, 150, 362, '#8a5a34', 5, 'stroke="#5c3a1e" stroke-width="4"') +
+      (S.cab ? R(34, 90, 130, 340, '#4a2f1b') + [200, 316].map(y => R(34, y, 130, 8, '#8a5a34')).join('') +
+          ['#74c0fc', '#8ce99a', '#ffd43b'].map((c, i) => R(50 + i * 36, 160, 24, 40, c, 4)).join('') +
+          (S.lampAt === 'cab' ? lampArt(99, 296, false) : '') +
+          A('alcbox', S.solved.words ? R(42, 334, 114, 88, '#2b1d12', 4) + alcArt(99, 388)
+            : R(42, 334, 114, 88, '#5f6d78', 5, 'stroke="#2b343b" stroke-width="3"') + T(99, 366, 'アルコール', 17, '#fff') + T(99, 396, '言葉のカギ', 17, '#ffe8a3'), 'アルコールの箱')
+        : R(34, 90, 62, 340, '#b07a48', 3) + R(102, 90, 62, 340, '#b07a48', 3) + '<circle cx="88" cy="262" r="5" fill="#ffd43b"/><circle cx="110" cy="262" r="5" fill="#ffd43b"/>' + T(99, 130, 'たな', 20, '#fff')), 'たな') +
+    paper('memoLab', 192, 20, 158, 82, ['博士の手紙', 'カギは どこに？', '（タップで読む）'], 17) +
+    paper('record', 362, 20, 130, 82, ['実験の記録', 'A・B・C', '（タップで読む）'], 16) +
+    windowArt(508, 16, 114, 74) +
+    // 実験台
+    R(196, 336, 400, 106, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') +
+    A('drawer', S.drawer ? R(330, 360, 130, 62, '#4a2f1b', 4) + (has('match') ? '' : R(366, 378, 58, 30, '#ffd8a8', 4, 'stroke="#d9480f" stroke-width="3"') + T(395, 399, 'マッチ', 15, '#d9480f'))
+      : R(330, 360, 130, 62, '#c2854c', 4, 'stroke="#8a5a34" stroke-width="3"') + R(372, 386, 46, 9, '#5c3a1e', 4), '引き出し') +
+    ['A', 'B', 'C'].map((p, i) => { const x = 264 + i * 132; return tripod(x, 252, 'heat:' + p,
+      beaker(x, 252, p, S.t[p], p === 'C' && S.cryst === 1 ? 0 : piles(p), p === 'C' && !S.gotK1, p === 'B') +
+      (p === 'C' && S.cryst === 1 ? crystalArt(x, 226, .8) : '') + 
+      // A の 底の 小びん（とけきるまでは、とけのこりの 中に うすい かげだけ）と、氷から 出た レンガ
+      (p === 'A' && !S.got.seed ? `<g opacity="${S.wetA ? 1 : .3}">` + R(x - 30, 222, 24, 26, '#5c3d2e', 4) + R(x - 24, 215, 12, 8, '#c98d1b', 2) + '</g>' : '') + (p === 'A' && S.iceA && !S.got.b6 ? brickArt(x + 20, 236, 6, .6) : '')); }).join('') +
+    // てんびん
+    R(640, 336, 300, 106, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') + R(794, 130, 12, 196, '#c98d1b') + R(750, 322, 100, 14, '#c98d1b', 4) +
+    `<path d="M${lx} ${ly} L${rx} ${ry}" stroke="#e0a526" stroke-width="9" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="10" fill="#8a5a00"/>` +
+    pan(lx, ly, mini(lx, ly + 84, true)) + pan(rx, ry, mini(rx - 20, ry + 84, false) + R(rx + 4, ry + 54, 34, 30, '#868e96', 3) + T(rx + 21, ry + 75, '50g', 15, '#fff')) +
+    R(640, 18, 300, 76, '#fff8dc', 3) + T(790, 42, '左：水50gに 食塩10gを とかした', 17) + T(790, 64, '右：同じ空のビーカー＋50gのおもり', 17) + T(790, 86, '食塩は もう 見えないのに…', 17) +
+    A('numbox', S.solved.nums ? R(660, 352, 260, 74, '#4a2f1b', 4) + (S.gotB5 ? '' : brickArt(790, 389, 5, 1.2))
+      : R(660, 352, 260, 74, '#c2854c', 5, 'stroke="#8a5a34" stroke-width="3"') + T(790, 384, '3つの数で 開く箱', 19, '#4a2f1b', 'middle', 'font-weight="700"') +
+        [0, 1, 2].map(i => R(716 + i * 52, 394, 44, 24, '#17323b', 4) + T(738 + i * 52, 413, S.ans.nums[i] || '？', 16, '#9ff0c0')).join(''), '3つの数の箱');
+}
+
+/* ============ 気象室 ============ */
+const CITY = { 熊本:[105, 262], 大阪:[232, 222], 東京:[330, 192] };
+const CLOUD = [[28, 236], [106, 240], [232, 200], [330, 170], [446, 178]];
+const mapArt = cloud => R(0, 0, 500, 320, '#cdeaf7', 8) + '<g fill="#b9d8a4" stroke="#7fa56a" stroke-width="2">' +
+  '<path d="M0 0H74L60 60 34 104 48 156 62 190 44 202 18 172 0 182Z"/><path d="M90 235L115 222 132 235 128 262 115 292 98 294 86 265Z"/><path d="M155 250L185 240 206 247 192 264 162 268Z"/>' +
+  '<path d="M135 222L170 205 215 198 250 180 275 165 300 160 318 130 330 95 345 70 365 72 368 100 360 135 352 165 345 190 330 206 300 208 270 215 245 232 232 250 218 238 200 226 165 229 140 235Z"/>' +
+  '<path d="M345 50L360 20 375 8 400 25 430 30 440 45 415 62 385 68 365 58Z"/></g>' +
+  `<g transform="translate(${CLOUD[cloud]})" fill="#ffffff" stroke="#8fa3b0" stroke-width="2"><path d="M-46 14 Q-62 -6 -38 -14 Q-30 -36 -6 -28 Q16 -42 30 -20 Q58 -20 48 8 Q44 22 22 18 Q0 28 -18 18 Q-36 26 -46 14Z"/></g>` +
+  Object.entries(CITY).map(([n, [x, y]]) => `<circle cx="${x}" cy="${y}" r="6" fill="#c92a2a"/>` + R(x - 24, y + 9, 48, 22, '#ffffffd9', 4) + T(x, y + 26, n, 17)).join('') +
+  T(24, 306, '← 西', 17, '#49606e', 'start') + T(476, 306, '東 →', 17, '#49606e', 'end');
+const PIC = [2, 0, 1];                       // 写真ア・イ・ウの 雲の 場所（きょう・おととい・きのう）
+const DL = ['きょう', 'おととい', 'きのう']; // 正しい 日
+function drawSky() {
+  const left = !S.sky
+    ? `<g transform="translate(40,82)">${mapArt(PIC[S.day])}</g>` +
+      ['ア', 'イ', 'ウ'].map((d, i) => A('day:' + i, R(44 + i * 104, 44, 96, 34, i === S.day ? '#ffd43b' : '#dee2e6', 6) + T(92 + i * 104, 67, `写真${d}`, 18), d)).join('') +
+      T(366, 67, '← 順番は ばらばら', 16, '#fff', 'start') +
+      A('dl', R(326, 334, 204, 36, S.dl[S.day] === '？' ? '#f1f3f5' : '#ffd43b', 7, 'stroke="#22303c" stroke-width="2"') + T(428, 358, `この写真は「${S.dl[S.day]}」`, 17), 'いつの写真か') +
+      T(48, 432, 'あす：', 19, '#fff', 'start') +
+      ['熊本', '大阪', '東京'].map((c, i) => A('fc:' + i, R(106 + i * 104, 408, 96, 38, S.fc[i] === '雨' ? '#748ffc' : S.fc[i] === '晴れ' ? '#ffd43b' : '#f1f3f5', 7, 'stroke="#22303c" stroke-width="2"') + T(154 + i * 104, 433, `${c} ${S.fc[i]}`, 17), c)).join('') +
+      button('forecast', 424, 406, 120, 40, '予報を出す')
+    : `<g transform="translate(40,82)">${mapArt(S.cloud)}</g>` + T(290, 66, '天気マシン：この研究所は 熊本にある', 19, '#fff') + button('next', 180, 408, 220, 42, '1日 進める ▶', '#1971c2');
+  const dish = S.dry;
+  return roomBg('#3b5b7d', '#8c7a66') + R(28, 34, 526, 422, '#22303c', 10) + left + windowArt(596, 26, 130, 96) +
+    paper('memoSky', 752, 26, 184, 108, ['箱の番号は', '食塩水の中に', 'かくれている。'], 19) +
+    R(580, 352, 364, 90, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') +
+    tripod(660, 266, 'heat:dish', `<path d="M606 226 Q612 264 660 264 Q708 264 714 226Z" fill="#f8f9fa" stroke="#8a98a5" stroke-width="4"/>` +
+      (dish < 5 ? `<ellipse cx="660" cy="${230 + dish * 4}" rx="${50 - dish * 5}" ry="9" fill="#a9dcff"/>` +
+        (S.lit && S.lampAt === 'dish' ? '<path d="M636 212 q-8 -14 0 -26 M660 208 q-8 -14 0 -26 M684 212 q-8 -14 0 -26" stroke="#e7f1f5" stroke-width="4" fill="none"/>' : '') + T(660, 176, '食塩水', 17, '#fff')
+        : R(614, 168, 92, 48, '#22303c', 8) + T(660, 203, CODE, 34, '#fff', 'middle', 'font-weight="700" letter-spacing="3"') + '<ellipse cx="660" cy="238" rx="38" ry="7" fill="#fff" stroke="#ced4da"/>')) +
+    A('box', R(764, 262, 112, 90, S.box ? '#4a2f1b' : '#5f6d78', 6, 'stroke="#2b343b" stroke-width="4"') +
+      (S.box ? (S.gotB10 ? '' : brickArt(820, 312, 10)) : R(786, 280, 68, 26, '#17323b', 4) + T(820, 300, '＊＊＊', 18, '#9ff0c0') + T(820, 336, '番号の箱', 17, '#fff')), '番号の箱') +
+    A('icebox', R(884, 262, 56, 90, '#e7f5ff', 5, 'stroke="#4dabf7" stroke-width="3"') + (S.got.ice ? '' : `<g transform="translate(912,290) scale(.8)">${ICON.ice()}</g>`) + T(912, 336, '氷の箱', 16), '氷の箱');
+}
+
+/* ============ 川の研究室 ============ */
+function drawRiver() {
+  const water = rain() ? 22 : 0;
+  const scene = R(0, 0, 616, 588, '#bfe3f5', 14) +
+    '<path d="M0 96 Q90 62 200 90 T430 78 T616 92 V270 H0Z" fill="#8bb174"/><path d="M0 170 Q150 148 320 168 T616 160 V270 H0Z" fill="#b08968"/>' +
+    '<path d="M372 262 V212 Q416 160 462 212 V262Z" fill="#2b1d12"/>' +
+    (!S.rock && !S.cave ? A('cave', R(372, 164, 90, 72, '#fff', 0, 'opacity="0"') + R(389, 196, 56, 36, '#8a5a34', 5, 'stroke="#ffd43b" stroke-width="3"') + R(410, 208, 14, 12, '#ffd43b', 2), '宝箱') : '') +
+    R(0, 258 - water, 616, 108 + water, '#4dabf7') + R(0, 258 - water, 616, 5, '#a5d8ff') +
+    `<g id="flows" stroke="#e7f5ff" stroke-width="4" fill="none" stroke-linecap="round">${Array.from({ length: 9 }, (_, i) => `<path class="flow" data-x="${(i * 71) % 616}" transform="translate(${(i * 71) % 616},${276 + (i * 29) % 78})" d="M0 0 q9 -7 18 0 t18 0"/>`).join('')}</g>` +
+    '<path d="M0 366 H616 V588 H0Z" fill="#e0cda0"/>' +
+    `<g id="sand">${Array.from({ length: 16 }, (_, i) => `<circle cx="${130 + (i * 13) % 62}" cy="${338 + (i * 7) % 20}" r="3.5" fill="#e8c372" stroke="#8a6a2a"/>`).join('')}</g>` +
+    `<g id="peb"><ellipse cx="256" cy="338" rx="15" ry="11" fill="#ced4da" stroke="#4d5966" stroke-width="3"/><ellipse cx="288" cy="344" rx="13" ry="10" fill="#adb5bd" stroke="#4d5966" stroke-width="3"/><ellipse cx="276" cy="326" rx="12" ry="9" fill="#dee2e6" stroke="#4d5966" stroke-width="3"/></g>` +
+    (S.rock ? A('rock', `<g id="rock"><path d="M352 300 L360 226 L392 192 L440 190 L474 222 L484 292 L452 322 L382 324Z" fill="#8d99a6" stroke="#4d5966" stroke-width="4"/><path d="M360 226 L404 244 L440 190 M404 244 L396 322" stroke="#6b7885" stroke-width="3" fill="none"/></g>`, '岩') : '') +
+    `<g id="flood" opacity="0">${R(0, 200, 616, 230, '#1971c2', 0, 'opacity=".55"')}${T(308, 320, '大水だ！', 46, '#fff', 'middle', 'font-weight="700"')}</g>` +
+    // 水門
+    R(34, 170, 14, 210, '#5c3a1e') + R(92, 170, 14, 210, '#5c3a1e') + `<g id="gate">${R(46, 214, 48, 152, '#adb5bd', 0, 'stroke="#495057" stroke-width="3"')}</g>` + R(28, 144, 84, 28, '#fff8e7', 5) + T(70, 164, '水門', 18) +
+    T(130, 410, '← 上流', 18, '#5c3a1e', 'start') + T(596, 410, '下流 →', 18, '#5c3a1e', 'end') +
+    windowArt(470, 14, 130, 88) + R(220, 440, 320, 64, '#fff8dc', 4) + T(380, 467, '岩の後ろに 横あなが ある。', 18) + T(380, 492, '水の力で 岩を 動かせ。  博士', 18) +
+    A('model', R(20, 426, 182, 88, '#8a5a34', 6, 'stroke="#5c3a1e" stroke-width="4"') + (S.solved.flow
+      ? R(30, 436, 162, 50, '#cfe8b8', 3) + '<path d="M30 462 Q62 432 92 458 T192 460" stroke="#4dabf7" stroke-width="13" fill="none"/>' : T(111, 468, '？？？', 24, '#ffe8a3')) + T(111, 504, '川の もけいの箱', 16, '#fff'), '川のもけい');
+  let right;
+  if (!S.wall1) {
+    const names = { up:['上流', '山の中'], mid:['中流', '平地へ出た所'], low:['下流', '海の近く'] };
+    const placed = Object.values(S.stones);
+    right = panel(630, 14, 316, 512, 'この石は どこで 拾った？') +
+      Object.entries(names).map(([k, [a, b]], i) => A('put:' + k, R(646, 66 + i * 104, 284, 92, '#fff8e7', 8, 'stroke="#8a7a55" stroke-width="3" stroke-dasharray="8 5"') +
+        T(662, 104 + i * 104, a, 23, '#22303c', 'start', 'font-weight="700"') + T(662, 132 + i * 104, b, 16, '#495057', 'start') + (S.stones[k] ? stoneArt[S.stones[k]](858, 112 + i * 104) : T(858, 120 + i * 104, '？', 28, '#ced4da')), a)).join('') +
+      ['low', 'up', 'mid'].map((s, i) => placed.includes(s) ? '' : A('stone:' + s, R(642 + i * 98, 386, 92, 86, S.stoneSel === s ? '#ffd43b' : '#eee6cf', 8) + stoneArt[s](688 + i * 98, 430), '石')).join('') +
+      T(788, 500, '石をタップ → 箱をタップ', 17);
+  } else {
+    right = panel(630, 14, 316, 512, '水門の プログラム') +
+      block(650, 62, 276, 40, '#e0a100', bt(672, 89, 'スタートが おされたとき')) +
+      S.order.map((o, i) => A('ord:' + i, block(650, 110 + i * 64, 276, 58, o === 'wait' ? '#e8871e' : '#3373cc',
+        o === 'open' ? bt(664, 146 + i * 64, '水門を') + hole('river', 770, 139 + i * 64) + bt(812, 146 + i * 64, 'cmあける')
+          : bt(672, 146 + i * 64, o === 'wait' ? '10秒 待つ' : '水門を しめる'), S.ordSel === i), 'ブロック')).join('') +
+      T(788, 334, 'ブロックを 2つ タップすると', 17) + T(788, 358, '順番が 入れかわる', 17) +
+      button('runRiver', 676, 384, 224, 56, '▶ スタート') + T(788, 474, `今の天気：${rain() ? '雨（川の水が多い）' : '晴れ（川の水が少ない）'}`, 17);
+  }
+  return `<clipPath id="rv">${R(0, 0, 616, 588, '#000', 14)}</clipPath>` + R(0, 0, 960, 588, '#33525c', 14) + `<g clip-path="url(#rv)">${scene}</g>` + right;
+}
+
+/* ============ 時計の部屋 ============ */
+const PX = 3, PY = 66; // 1cm＝3、支点の 高さ
+const pend = (id, x, cm, label, r, on) => `<g id="${id}" transform="rotate(0 ${x} ${PY})"><path d="M${x} ${PY} V${PY + cm * PX}" stroke="#22303c" stroke-width="3"/>` +
+  (on ? `<circle cx="${x}" cy="${PY + cm * PX}" r="${r}" fill="#868e96" stroke="#343a40" stroke-width="3"/>` + T(x, PY + cm * PX + 6, label, 16, '#fff') : `<path d="M${x} ${PY + cm * PX} q12 4 6 14 q-8 8 -12 -2" fill="none" stroke="#22303c" stroke-width="4"/>`) + '</g>';
+function drawClock() {
+  const ruler = R(268, PY, 44, 290, '#fff3bf', 3, 'stroke="#8a7a55" stroke-width="2"') +
+    Array.from({ length: 10 }, (_, i) => R(268, PY + i * 30, i % 2 ? 12 : 18, 2, '#8a7a55') + (i && i % 2 === 0 ? T(299, PY + i * 30 + 6, i * 10, 15) : '')).join('') + T(290, PY + 284, 'cm', 14);
+  const left = R(60, 48, 460, 18, '#5c3a1e', 4) + ruler + pend('pL', 150, PEND_CM, '20g', 20, true) +
+    A('hook', R(340, 70, 180, 300, '#fff', 0, 'opacity="0"') + pend('pR', 430, S.len, '50g', 28, S.hung), '右のふりこ') +
+    T(150, 36, '左（変えられない）', 17, '#fff') + T(430, 36, '右', 17, '#fff') +
+    A('pairbox', R(528, 196, 80, 140, '#8a5a34', 6, 'stroke="#5c3a1e" stroke-width="4"') + (S.solved.pair ? T(568, 272, '開いた', 17, '#ffe8a3') : T(568, 240, 'くらべる', 16, '#fff') + T(568, 262, '箱', 18, '#fff') + T(568, 306, '？？', 24, '#ffe8a3')), 'くらべる箱') +
+    R(24, 378, 560, 148, '#fff8e7', 10) +
+    T(42, 408, '右のふりこの 長さ（おもりの中心まで）', 17, '#22303c', 'start') +
+    button('len:-10', 42, 420, 52, 42, '−', '#1971c2') + T(140, 449, `${S.len}cm`, 24) + button('len:10', 188, 420, 52, 42, '＋', '#1971c2') +
+    T(348, 408, 'ふれはば', 17, '#22303c', 'start') + [10, 20, 30].map((a, i) => A('amp:' + a, R(348 + i * 76, 420, 68, 42, S.amp === a ? '#ffd43b' : '#dee2e6', 8) + T(382 + i * 76, 448, a + '°', 20), 'ふれはば')).join('') +
+    button('swing', 180, 472, 250, 46, '2つを ゆらす');
+  const right = panel(616, 14, 330, 512, 'かねの プログラム') + (S.wall2
+    ? A('face', `<circle cx="781" cy="96" r="40" fill="#fff" stroke="#8a5a34" stroke-width="7"/>` + (S.hand ? `<path d="M781 96 V70 M781 96 L798 104" stroke="#22303c" stroke-width="4" stroke-linecap="round"/>` : T(781, 102, 'はりが ない', 13, '#c92a2a')), '時計') +
+      `<g id="bob" transform="rotate(-28 781 136)"><path d="M781 136 V186" stroke="#22303c" stroke-width="4"/><circle cx="781" cy="190" r="12" fill="#e0a526" stroke="#8a5a00" stroke-width="3"/></g>` +
+      `<text id="cnt" x="640" y="190" font-size="20" fill="#22303c">0往復</text>` +
+      `<path d="M632 216 h290 v50 h-270 v54 h270 v22 h-290Z" fill="#e8871e" stroke="#00000045" stroke-width="1.5"/>` + hole('clock', 682, 241) + bt(724, 248, '回 くり返す') +
+      block(656, 270, 256, 46, '#3373cc', bt(672, 300, 'ふりこを かた道 ゆらす')) +
+      `<path d="M632 348 h290 v40 h-270 v48 h270 v18 h-290Z" fill="#e8871e" stroke="#00000045" stroke-width="1.5"/>` + bt(646, 375, 'もし ちょうど5往復 なら') +
+      block(656, 391, 256, 42, '#9b51c8', bt(672, 419, 'かねを 鳴らす')) + button('runClock', 676, 464, 214, 50, '▶ スタート')
+    : shutter(628, 60, 306, 456, ['2つの ふりこの', 'リズムが そろうと', '開く']));
+  return roomBg('#5b4a78', '#8c6f52') + left + right;
+}
+
+/* ============ 出口 ============ */
+function drawExit() {
+  const door = R(60, 60, 300, 384, '#1c262b', 6) + (S.clear ? R(74, 74, 272, 370, '#fff3bf') + '<circle cx="210" cy="240" r="60" fill="#ffd43b"/>' + T(210, 250, '外だ！', 34, '#8a5a00', 'middle', 'font-weight="700"')
+    : R(74, 74, 272, 370, '#5f6d78') + R(206, 74, 8, 370, '#3b464e') + [0, 1, 2].map(i => `<g id="lk${i}" transform="rotate(0 ${130 + i * 80} 250)"><circle cx="${130 + i * 80}" cy="250" r="30" fill="#ffd43b" stroke="#5c4b1a" stroke-width="4"/><path d="M${130 + i * 80} 234 v32" stroke="#22303c" stroke-width="9" stroke-linecap="round"/></g>`).join('') + T(210, 330, 'カギあなは 3つ', 20, '#fff'));
+  const wall = panel(400, 60, 360, 384, 'とびらの プログラム') + (S.bell
+    ? `<path d="M416 116 h328 v46 h-308 v160 h308 v20 h-328Z" fill="#e8871e" stroke="#00000045" stroke-width="1.5"/>` + bt(430, 146, 'もし') +
+      `<path d="M478 139 l14 -17 h116 l14 17 l-14 17 h-116Z" fill="#59a03a"/>` + bt(496, 146, '天気 ＝ 晴れ') + bt(632, 146, 'なら') +
+      `<path d="M440 168 h290 v52 h-270 v54 h270 v22 h-290Z" fill="#d06c0c" stroke="#00000045" stroke-width="1.5"/>` + hole('exit', 490, 194) + bt(532, 201, '回 くり返す') +
+      block(464, 224, 250, 46, '#3373cc', bt(480, 254, 'カギを 1つ 回す')) + button('runExit', 474, 362, 214, 56, '▶ スタート')
+    : shutter(412, 106, 336, 326, ['時計の部屋の', 'かねが 鳴ると', '開く']));
+  return roomBg('#5d6b52', '#93795a') + door + wall + windowArt(800, 80, 130, 110) + R(786, 250, 158, 92, '#fff8dc', 4) + T(865, 278, 'カギは 左から', 16) + T(865, 302, '順に 1つずつ', 16) + T(865, 326, '回っていく', 16) +
+    A('exitword', R(786, 356, 158, 80, S.solved.exit ? '#d3f9d8' : '#22303c', 6, 'stroke="#ffd43b" stroke-width="3"') + T(865, 386, '合言葉', 18, S.solved.exit ? '#22303c' : '#ffe8a3') + T(865, 418, S.solved.exit ? 'はれのひ' : '＿＿＿＿', 22, S.solved.exit ? '#2b8a3e' : '#9ff0c0', 'middle', 'font-weight="700"'), '合言葉');
+}
+
+/* ============ 倉庫（荷物ロボット） ============ */
+// ます目：横12・たて9。ロボットは (0,3) から 東（右）を 向いて 出る
+const GX = 24, GY = 70, CELL = 47, COLS = 12, ROWS = 9, START = [0, 3];
+const GOODS = { '10,8':'roshi', '6,0':'fert', '3,8':'lens' };
+const SHELVES = [[1, 0], [2, 0], [1, 1], [2, 1], [8, 0], [8, 1], [9, 0], [9, 1], [0, 5], [1, 5], [0, 6], [1, 6], [5, 5], [6, 5], [7, 5], [8, 5], [5, 6], [6, 6], [7, 6], [8, 6], [11, 5], [11, 6]].map(String);
+const cellXY = (c, r) => [GX + c * CELL + CELL / 2, GY + r * CELL + CELL / 2];
+const robotArt = '<rect x="-18" y="-15" width="32" height="30" rx="6" fill="#e0a526" stroke="#5c4b1a" stroke-width="3"/><path d="M14 -8 L22 0 L14 8Z" fill="#c92a2a"/><circle cx="3" cy="-6" r="3.5" fill="#22303c"/><circle cx="3" cy="6" r="3.5" fill="#22303c"/>';
+function drawStore() {
+  let grid = R(GX - 6, GY - 6, COLS * CELL + 12, ROWS * CELL + 12, '#4b4238', 6);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const [x, y] = [GX + c * CELL, GY + r * CELL], k = `${c},${r}`, g = GOODS[k];
+    grid += R(x + 1, y + 1, CELL - 2, CELL - 2, c === START[0] && r === START[1] ? '#ffe8a3' : '#d9cfbd', 3);
+    if (SHELVES.includes(k)) grid += R(x + 3, y + 5, CELL - 6, CELL - 10, '#8a5a34', 3) + R(x + 6, y + 10, CELL - 12, 6, '#5c3a1e') + R(x + 6, y + 24, CELL - 12, 6, '#5c3a1e');
+    if (g && !S.got[g]) grid += R(x + 2, y + 2, CELL - 4, CELL - 4, '#fff3bf', 4, 'stroke="#e0a526" stroke-width="3"') + `<g transform="translate(${x + CELL / 2},${y + CELL / 2}) scale(.66)">${ICON[g]()}</g>`;
+  }
+  const [sx, sy] = cellXY(...START);
+  const loop = (y, hole_, label) => `<path d="M636 ${y} h288 v48 h-268 v46 h268 v14 h-288Z" fill="#e8871e" stroke="#00000045" stroke-width="1.5"/>` + hole(hole_, 686, y + 24) + bt(728, y + 31, '回 くり返す') + block(658, y + 50, 250, 40, '#3373cc', bt(674, y + 77, label));
+  return roomBg('#6b5d4d', '#7d6a55') + T(306, 44, '荷物ロボットに 取ってきて もらおう（1ます＝前へ1回）', 19, '#fff') + grid +
+    `<g id="robo" transform="translate(${sx},${sy}) rotate(0)">${robotArt}</g>` +
+    panel(616, 14, 330, 512, 'ロボットの プログラム') +
+    block(636, 60, 288, 34, '#e0a100', bt(654, 84, 'スタートが おされたとき')) + loop(98, 'r1', '前へ 1ます') +
+    A('turn', block(636, 210, 288, 44, '#3373cc', bt(654, 239, `${S.turn === 'right' ? '右' : '左'}を 向く`) + R(800, 219, 112, 26, '#ffffff33', 6) + T(856, 238, 'タップで 変わる', 14, '#fff')), '向き') +
+    loop(260, 'r2', '前へ 1ます') + block(636, 374, 288, 40, '#9b51c8', bt(654, 401, 'そこにある 荷物を 取る')) +
+    button('runStore', 676, 432, 214, 50, '▶ スタート') + T(781, 510, 'ロボットから 見た 右・左だ', 16, '#4a4433');
+}
+
+/* ============ 温室 ============ */
+function plantArt(x, y) { // 育ち方（1 芽・2 花・3 実）
+  const st = S.g.stage;
+  if (st === 1) return `<path d="M${x} ${y} V${y - 34}" stroke="#74b816" stroke-width="6"/><path d="M${x} ${y - 32} q-24 -14 -30 2 q16 12 30 -2 M${x} ${y - 32} q24 -14 30 2 q-16 12 -30 -2" fill="#94d82d" stroke="#5c940d" stroke-width="2"/>`;
+  const leaf = (a, b, s = 1) => `<path transform="translate(${a},${b}) scale(${s})" d="M0 0 Q-20 -22 -2 -36 Q2 -44 8 -36 Q30 -22 4 0Z" fill="#40a02b" stroke="#2b6e1c" stroke-width="2"/>`;
+  return `<path d="M${x} ${y} Q${x - 22} ${y - 70} ${x + 4} ${y - 120} T${x - 4} ${y - 220}" stroke="#5c940d" stroke-width="8" fill="none"/>` + leaf(x - 12, y - 40) + leaf(x + 10, y - 92, -1) + leaf(x - 6, y - 176, .9) +
+    // ア おばな（めしべの もとの ふくらみが ない）
+    A('fl:m', R(x - 120, y - 170, 88, 84, '#fff', 0, 'opacity="0"') + `<path d="M${x - 4} ${y - 106} L${x - 66} ${y - 122}" stroke="#5c940d" stroke-width="5"/><circle cx="${x - 76}" cy="${y - 126}" r="25" fill="#ffd43b" stroke="#e0a100" stroke-width="3"/><path d="M${x - 84} ${y - 126} h16 M${x - 76} ${y - 134} v16" stroke="#e8871e" stroke-width="6"/>` + (S.g.pollen ? '' : [[-6, -12], [8, -8], [-10, 6], [9, 8]].map(([a, b]) => `<circle cx="${x - 76 + a}" cy="${y - 126 + b}" r="3" fill="#c97a00"/>`).join('')) + T(x - 76, y - 84, 'ア', 19, '#fff', 'middle', 'font-weight="700"'), '花ア') +
+    // イ めばな（花の下に 小さな 実の 形）
+    A('fl:f', R(x + 28, y - 220, 96, 110, '#fff', 0, 'opacity="0"') + `<path d="M${x} ${y - 140} L${x + 40} ${y - 150}" stroke="#5c940d" stroke-width="5"/>` + (st === 3
+      ? `<ellipse cx="${x + 76}" cy="${y - 138}" rx="20" ry="50" fill="#74b816" stroke="#2b6e1c" stroke-width="3"/><path d="M${x + 68} ${y - 180} q-6 42 0 84 M${x + 84} ${y - 180} q6 42 0 84" stroke="#2b6e1c" stroke-width="2" fill="none"/>`
+      : `<path d="M${x + 40} ${y - 150} L${x + 62} ${y - 164}" stroke="#74b816" stroke-width="15" stroke-linecap="round"/><circle cx="${x + 82}" cy="${y - 176}" r="25" fill="#ffd43b" stroke="#e0a100" stroke-width="3"/><circle cx="${x + 82}" cy="${y - 176}" r="8" fill="#b7d63a" stroke="#5c940d" stroke-width="3"/>` + (S.g.poll ? `<circle cx="${x + 79}" cy="${y - 180}" r="3" fill="#c97a00"/><circle cx="${x + 86}" cy="${y - 174}" r="3" fill="#c97a00"/>` : '')) + T(x + 82, y - (st === 3 ? 74 : 132), st === 3 ? '実' : 'イ', 19, '#fff', 'middle', 'font-weight="700"'), '花イ');
+}
+function drawGreen() {
+  const g = S.g, px = 360, seed = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="5" fill="#222"/>`;
+  return R(0, 0, 960, 588, '#2f6b45', 14) + Array.from({ length: 7 }, (_, i) => R(i * 160 - 3, 0, 6, 440, '#ffffff30')).join('') + R(0, 130, 960, 5, '#ffffff30') + R(0, 440, 960, 148, '#8f7350') + R(0, 434, 960, 8, '#f1e3c6') +
+    windowArt(20, 14, 130, 88) +
+    // 外の バケツ
+    A('bucket', R(168, 18, 100, 106, '#1d4a2f', 6, 'stroke="#f1e3c6" stroke-width="4"') + `<g transform="translate(218,62) scale(1.4)"><path d="M-20 -12 H20 L15 22 H-15Z" fill="${rain() ? '#74c0fc' : '#adb5bd'}" stroke="#49606e" stroke-width="3"/><path d="M-20 -12 Q0 -34 20 -12" fill="none" stroke="#49606e" stroke-width="3"/></g>` + T(218, 116, '外のバケツ', 14, '#fff'), '外のバケツ') +
+    R(290, 20, 130, 62, g.warm ? '#ffd8a8' : '#d0ebff', 8, 'stroke="#22303c" stroke-width="3"') + T(355, 44, '温室の温度', 16) + T(355, 72, `${g.warm ? 25 : 5 + g.hot * 4}℃`, 23, g.warm ? '#c92a2a' : '#1864ab', 'middle', 'font-weight="700"') +
+    // 暖ぼう台
+    tripod(106, 340, 'heat:stove', R(60, 262, 92, 76, '#adb5bd', 6, 'stroke="#495057" stroke-width="3"') + [0, 1, 2, 3].map(i => R(70 + i * 20, 272, 10, 56, g.warm ? '#ff922b' : '#868e96', 3)).join('') + T(106, 252, '暖ぼう台', 17, '#fff')) +
+    // 台・種まき
+    R(206, 376, 400, 66, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') +
+    (g.stage === 0
+      ? A('cot', R(270, 250, 140, 128, '#fff', 0, 'opacity="0"') + `<path d="M280 344 H400 L390 376 H290Z" fill="#e7f1f5" stroke="#8a98a5" stroke-width="3"/><path d="M288 346 q14 -12 28 0 q14 -12 28 0 q14 -12 28 0 q12 -10 20 0Z" fill="${g.wet ? '#b5d8ef' : '#fff'}" stroke="#adb5bd" stroke-width="2"/>` + (g.seed === 'cot' ? seed(332, 338) + seed(350, 340) : '') + T(340, 400, `ア だっし綿（${g.wet ? 'しめっている' : 'かわいている'}）`, 16), 'だっし綿') +
+        A('cup', R(450, 260, 120, 118, '#fff', 0, 'opacity="0"') + `<path d="M464 284 L472 376 H548 L556 284" fill="none" stroke="#e7f1f5" stroke-width="5"/>` + R(469, 304, 82, 70, '#74c0fc', 3, 'opacity=".7"') + (g.seed === 'cup' ? seed(500, 366) + seed(520, 368) : '') + T(510, 400, 'イ 水の中', 16), '水のコップ')
+      : A('cot', R(300, 130, 120, 246, '#fff', 0, 'opacity="0"') + `<path d="M316 330 H404 L394 376 H326Z" fill="#b5651d" stroke="#6b3410" stroke-width="3"/>` + R(310, 322, 100, 12, '#c9783a', 3) + (g.fert ? [330, 352, 374, 390].map(x => `<circle cx="${x}" cy="320" r="4" fill="#8ce99a" stroke="#2b8a3e"/>`).join('') : ''), '植木ばち') + plantArt(px, 322)) +
+    // おおい
+    A('cover', g.cover ? `<path d="M${g.stage ? 296 : 272} ${g.stage ? 344 : 376} V214 Q${g.stage ? 360 : 340} 176 ${g.stage ? 424 : 408} 214 V${g.stage ? 344 : 376}Z" fill="#22303c" opacity=".82"/>` + T(g.stage ? 360 : 340, 246, 'おおい', 17, '#fff') : R(210, 308, 54, 68, '#22303c', 8) + T(237, 348, 'おおい', 15, '#fff'), 'おおい') +
+    button('week', 214, 474, 180, 44, '1週間 待つ', '#1971c2') +
+    // メダカの 水そう
+    R(640, 356, 300, 86, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') +
+    A('tank', R(656, 196, 268, 160, '#a5d8ff', 4, 'stroke="#e7f1f5" stroke-width="6"') + R(660, 330, 260, 22, '#d8c08a') +
+      [[700, 236], [790, 226], [874, 250], [716, 292], [806, 286], [880, 306]].map(([x, y]) => `<g transform="translate(${x},${y})"><ellipse rx="19" ry="7" fill="#f08c00"/><path d="M15 0 L29 -8 V8Z" fill="#f08c00"/></g>`).join('') + T(790, 186, 'メダカの水そう', 18, '#fff'), '水そう') +
+    A('tankbox', R(690, 370, 200, 58, S.solved.medaka ? '#4a2f1b' : '#5f6d78', 5, 'stroke="#2b343b" stroke-width="4"') + T(790, 406, S.solved.medaka ? '（空っぽ）' : '「おすは どれ？」の箱', 16, '#fff'), '水そうの箱') +
+    paper('memoGreen', 640, 24, 300, 92, ['寒い温室に 種子を まいた。', 'なぜ 芽が 出ないのか？', '足りないものを 考えよ。  博士'], 17);
+}
+
+/* ---- 問題の カードに のせる 絵 ---- */
+// ふりこの 実験：[重さ, ふれはば, 長さ]。1つだけ ちがう 組は、重さ 1-2・ふれはば 3-4・長さ 1-4 だけ
+const PAIRS = [[10, 10, 30], [30, 10, 30], [10, 30, 60], [10, 10, 60], [30, 30, 90], [30, 20, 60]];
+const pairTable = () => `<table class="rec small"><tr><th>番号</th>${PAIRS.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr>${[['重さ', 'g'], ['ふれはば', '°'], ['長さ', 'cm']].map(([n, u], r) => `<tr><th>${n}</th>${PAIRS.map(p => `<td>${p[r]}${u}</td>`).join('')}</tr>`).join('')}</table>`;
+// メダカ：おす＝せびれに 切れこみ・しりびれが 平行四辺形／めす＝切れこみなし・しりびれの 後ろが せまい
+const fishArt = (x, y, male, n) => `<g transform="translate(${x},${y})" stroke="#a05a00" stroke-width="1.5">` +
+  (male ? '<path d="M20 -12 L26 -29 L33 -18 L40 -28 L44 -8Z" fill="#ffc078"/><path d="M0 13 L8 31 L42 25 L38 7Z" fill="#ffc078"/>' : '<path d="M20 -13 L27 -29 L41 -23 L44 -8Z" fill="#ffc078"/><path d="M4 15 L10 30 L40 13 L38 8Z" fill="#ffc078"/>') +
+  `<path d="M52 0 L80 -17 L76 0 L80 17Z" fill="#ffc078"/><path d="M-46 0 Q-30 -${male ? 17 : 18} 6 -15 Q40 -12 56 0 Q36 ${male ? 12 : 14} 4 ${male ? 15 : 20} Q-30 ${male ? 15 : 19} -46 0Z" fill="#f59f00"/><circle cx="-31" cy="-3" r="5" fill="#fff"/><circle cx="-32" cy="-3" r="2.5" fill="#111"/></g>` + T(x - 64, y + 7, n, 20, '#22303c', 'middle', 'font-weight="700"');
+const MALE = [2, 4, 5];
+const fishTank = () => `<svg viewBox="0 0 600 190" class="pic">${R(0, 0, 600, 190, '#d0ebff', 10)}${[1, 2, 3, 4, 5, 6].map((n, i) => fishArt(104 + (i % 3) * 194, 52 + (i > 2 ? 90 : 0), MALE.includes(n), n)).join('')}</svg>`;
+
+/* ============ 描く ============ */
+// 部屋の 下の 矢印（ろうかへ もどる）
+const backArrow = () => A('back', R(370, 526, 220, 62, '#000', 0, 'opacity="0"') + '<path class="back" d="M420 530 H540 V553 H580 L480 586 L380 553 H420Z" fill="#ffd43b" stroke="#5c4b1a" stroke-width="3" stroke-linejoin="round"/>' + T(480, 560, 'ろうかへ', 20, '#5c4b1a', 'middle', 'font-weight="700"'), 'ろうかへ もどる');
+const DRAW = { hall:drawHall, lab:drawLab, sky:drawSky, river:drawRiver, clock:drawClock, green:drawGreen, store:drawStore, exit:drawExit };
+function render() {
+  $('scene').innerHTML = DRAW[S.room]() + (S.room === 'hall' ? '' : backArrow());
+  $('room').textContent = ROOMS[S.room];
+  $('bag').innerHTML = '<div class="lab">もちもの</div>' + S.items.map(i => `<button class="item ${S.sel === i ? 'on' : ''}" data-item="${i}" aria-pressed="${S.sel === i}">${icon(i)}<span>${ITEMS[i]}</span></button>`).join('') +
+    (S.items.length ? '' : '<div class="lab">（まだ 何も 持っていない）</div>');
+  save();
+}
+const fmt = s => `${Math.floor(s / 60)}分${String(Math.floor(s % 60)).padStart(2, '0')}秒`;
+const total = () => S.sec + S.pen;
+const showTime = () => { $('time').textContent = fmt(total()); };
+function penalty(sec) { S.pen += sec; showTime(); }
+function anim(ms, step, end) {
+  busy = true; const t0 = performance.now();
+  const f = now => {
+    const p = Math.min(1, (now - t0) / ms); step(p, (now - t0) / 1000);
+    if (p < 1) requestAnimationFrame(f); else { busy = false; end(); render(); }
+  };
+  requestAnimationFrame(f);
+}
+
+/* ============ さわったとき ============ */
+function goRoom(r) {
+  let extra = '';
+  if (S.lit) { S.lit = false; extra = '火をつけたまま その場を はなれるのは きけん！ 火は 消しておいた。（アルコールは もう ない）\n'; } // 実験の 安全
+  S.room = r; S.sel = null; S.ordSel = null; S.stoneSel = null;
+  say(extra + { hall:'どの部屋へ 行く？', lab:'薬品の においがする。いろいろな 所を 調べよう。', sky:S.sky ? '天気マシンが 動いている。' : '3日分の 雲の写真が、ばらばらに なっている。\nいつの写真かを 決めて、あすの天気を 予報しよう。',
+    store:'荷物ロボットが いる。プログラムの あなは 2つ。', green:S.g.warm ? '温かい 温室だ。' : '温室なのに、とても 寒い。',
+    river:S.wall1 ? '水門の プログラムで、水の流れを 変えられる。' : '石を 拾った場所に 分けると、右の かべが 開く。', clock:S.wall2 ? 'かねの プログラムが ある。' : '2つの ふりこが ある。', exit:S.bell ? 'とびらの プログラムが 見える。' : 'とびらは かたく しまっている。' }[r]);
+  render();
+}
+const KEYOF = { sky:'k1', river:'k2', clock:'k3', green:'kessho' };
+const isBrick = i => /^b\d+$/.test(i || '');
+
+function act(a, it) {
+  if (busy || S.clear) return;
+  const [k, v] = a.split(':');
+  const f = ACT[k];
+  if (f) { f(v, it); if (it) S.sel = null; if (!busy) render(); } // 使ったら えらんだ ままに しない
+}
+const ACT = {
+  memoHall() { say('「もちものは タップして えらび、使いたい 所を タップ。ドラッグでも 使えるぞ」'); },
+  door(r, it) {
+    if (S.open[r]) return goRoom(r);
+    if (it === KEYOF[r]) { take(it); S.open[r] = true; sOpen(); say(r === 'green' ? '結晶が くぼみに ぴったり はまった。温室の とびらが 開いた！' : `カチャ。${ROOMS[r]}の とびらが 開いた！`); } else if (r === 'green') { sBad(); say('カギあなの かわりに、ひし形の くぼみが ある。何かの 結晶の 形に にている。'); } else { sBad(); say(it ? 'これでは 開かない。' : `カギが かかっている。「${ITEMS[KEYOF[r]]}」が いる。`); }
+  },
+  back() { goRoom('hall'); },
+  /* 薬品室 */
+  memoLab() {
+    pop(`<h2>博士の手紙</h2><p>気象室のカギは、<b>ミョウバン</b>の ビーカーの底に しずめた。</p><p>A・B・Cには、それぞれ ちがう白い粉を、水50mLに ${PUT_G}gずつ 入れてある。中身は 教えない。<br>理科を 学んだ者なら、記録を見れば わかるはずだ。</p>
+      <p>ランプの アルコールは <b>1回分しかない</b>。どれを 何℃まで 温めるか、よく考えてから 火をつけよ。</p><div class="row"><button class="btn" data-pop="record">実験の記録を見る</button><button class="btn sub" data-pop="close">とじる</button></div>`);
+  },
+  record:() => recordCard(),
+  alcbox() {
+    if (!S.solved.words) return quizCard('words');
+    if (has('alc')) return say('アルコールの びんは もう 持っている。');
+    give('alc'); sGet(); say('アルコールの びんを 手に入れた。空になった ランプに 入れられる。');
+  },
+  numbox() {
+    if (!S.solved.nums) return quizCard('nums');
+    if (S.gotB5) return say('もう 何もない。');
+    S.gotB5 = true; give('b5'); sGet(); say('数字の レンガ「5」を 手に入れた！ どこかの かべに はまりそうだ。');
+  },
+  cab() {
+    if (!S.cab) { S.cab = true; say('たなの中に アルコールランプが あった！'); } else if (S.lampAt === 'cab') { S.lampAt = 'inv'; give('lamp'); sGet(); say('アルコールランプを 手に入れた。火をつける ものが いる。'); } else say('もう 何もない。');
+  },
+  drawer() {
+    if (!S.drawer) { S.drawer = true; say('引き出しの中に マッチが あった！'); } else if (!has('match')) { give('match'); sGet(); say('マッチを 手に入れた。何回でも 使える。'); } else say('もう 何もない。');
+  },
+  heat(p, it) {
+    const name = { dish:'食塩水の 皿', stove:'暖ぼう台' }[p] || `ビーカー${p}`;
+    if (it === 'roshi') {
+      if (p !== 'C') return say('ここで こしても、ほしいものは 取れそうにない。');
+      if (S.cryst !== 1) return say('こして 取れる つぶが まだ ない。\n一度 ぜんぶ とかしてから、つぶを 出すには…？');
+      S.cryst = 2; take('roshi'); give('kessho'); sGet(); return say('ろ紙で こして、ミョウバンの「結晶」を 手に入れた！\nこの形、どこかで 見たような…？');
+    }
+    if (it === 'mizu' && p === 'A' && !S.wetA) { S.wetA = true; take('mizu'); note('water'); sOpen(); return say('水を 足して 100mLに した。とけのこりが ぜんぶ とけて、底に 小びんが 見えた！\n（博士のメモに 書いた）'); }
+    if (it === 'lamp') { S.lampAt = p; S.lit = false; take('lamp'); say(`ランプを ${name}の 下に 置いた。\n${S.fuel ? 'マッチで 火を つけよう。' : 'でも、アルコールが 空だ。'}`); return; }
+    if (it === 'alc') return S.lampAt === p ? refill() : say('アルコールは ランプに 入れる ものだ。');
+    if (it === 'match') {
+      if (S.lampAt !== p) return say('ここには 火を つける ものが ない。');
+      if (S.lit) return say('もう 火が ついている。');
+      if (!S.fuel) return say(`アルコールが 空で、火が つかない。\n${has('alc') ? '持っている アルコールを、ランプに 入れよう。' : '薬品室の たなに、アルコールの箱が あった。'}`);
+      if (p === 'stove' && S.g.warm) return say('温室は もう 温かい。アルコールを むだに しないように しよう。');
+      if (p === 'dish' && S.dry >= 5) return say('もう 水は 残っていない。');
+      if (p === 'dish' || p === 'stove') { S.lit = true; S.fuel = false; return say(`火が ついた。${p === 'stove' ? '温室の 中' : name}が 温まっていく…`); }
+      if (p === 'A' && S.wetA) return say('食塩は もう ぜんぶ とけている。');
+      if (p === 'C' && S.cryst === 1) return say('せっかく 出てきた つぶを、先に 取り出そう。');
+      return planCard(p);
+    }
+    if (it === 'ice' || it === 'ice2') {
+      if (p === 'stove') return say('これ以上 寒くしては いけない！');
+      if (p === 'dish') { return say('食塩水を 冷やした。……食塩は ほとんど 出てこない。\nちがう 方法で 取り出そう。'); }
+      if (p === 'B') return say('氷を 入れても、白い粉は とけそうに ない。やめておこう。');
+      if (p === 'A') {
+        if (it === 'ice2') return say('もう 氷は いらない。');
+        const first = !S.wetA; S.iceA = S.wetA = true; take('ice'); note('water'); sOpen();
+        return say(`氷が とけて、水が ふえた。${first ? '食塩の とけのこりが ぜんぶ とけた！' : ''}\n氷の中から レンガが${S.got.seed ? '' : '、底から 小びんが'} 出てきた。タップして 取ろう。`);
+      }
+      if (S.t.C === 60 && !S.gotK1) return say('先に、底に 見えている カギを 取り出そう。');
+      if (S.t.C === 60) { S.lit = false; S.t.C = 20; S.cryst = 1; note('cool'); sOpen(); return say(`氷で ビーカーを 外から 冷やした。ミョウバンの つぶが 出てきた！ 液から 取り分けるには？\n${it === 'ice' ? '（氷は 少し とけて、中の 数字が はっきりしてきた。まだ 使えそうだ）' : ''}`); }
+      return say(S.cryst ? 'もう 冷えている。' : '今は とけている ミョウバンが 少ない。冷やしても、つぶは ほとんど 出てこない。');
+    }
+    if (it) return say('ここでは 使えない。');
+    if (p === 'A' && (S.iceA && !S.got.b6 || S.wetA && !S.got.seed)) {
+      const g = []; if (S.iceA && !S.got.b6) { S.got.b6 = true; give('b6'); g.push('レンガ「6」'); } if (!S.got.seed) { S.got.seed = true; give('seed'); g.push('「ヘチマの種子」の 小びん'); }
+      sGet(); return say(`${g.join('と ')}を 手に入れた！`);
+    }
+    if (p === 'C' && !S.gotK1 && S.t.C === 60) { S.gotK1 = true; S.lit = false; give('k1'); note('alum'); sGet(); return say('トングで 気象室のカギを 取り出して、火を消した。やはり Cが ミョウバンだった！\n（博士のメモに 書いた）'); }
+    if (S.lampAt === p) { const was = S.lit; S.lit = false; S.lampAt = 'inv'; give('lamp'); return say(was ? 'ふたをして 火を消してから、ランプを 持った。' : 'ランプを 持った。'); }
+    say(p === 'dish' ? (S.dry >= 5 ? `水が じょう発して、残った食塩で「${CODE}」の 数字が 見える。` : '食塩水が 入っている。見た目は ただの 水のようだ。') : p === 'stove' ? '温室を 温める 台だ。下に ランプを 置けそうだ。' : p === 'A' && S.wetA ? '水が 100mLに ふえて、食塩は ぜんぶ とけている。' : p === 'A' ? `液は すき通っている。とけのこりの 下に、何かの かげが 見える…。今は ${S.t.A}℃。` : p === 'C' && S.cryst === 1 ? 'ミョウバンの つぶが しずんでいる。どうやって 取り分ける？' : p === 'B' ? `白く にごっていて、底に 白い粉が たまっている。今は ${S.t.B}℃。` : `液は すき通っていて、底に とけのこりが ある。今は ${S.t[p]}℃。`);
+  },
+  /* 気象室 */
+  memoSky() { say('「箱の番号は 食塩水の中に かくれている」\n食塩だけを 取り出すには、どうすればいい？'); },
+  day(i) { S.day = +i; say(`写真${'アイウ'[S.day]}：${['大阪の 上に 雲が ある。', '日本の 西の海の 上に 雲が ある。', '熊本の 上に 雲が ある。'][S.day]}\nおととい・きのう・きょうの、どの日の 写真だろう？`); },
+  dl() { const o = ['おととい', 'きのう', 'きょう']; S.dl[S.day] = o[(o.indexOf(S.dl[S.day]) + 1) % 3]; say(`写真${'アイウ'[S.day]}は「${S.dl[S.day]}」の 写真だと 考えた。`); },
+  fc(i) { S.fc[+i] = S.fc[+i] === '晴れ' ? '雨' : '晴れ'; say(`あすの${['熊本', '大阪', '東京'][+i]}は「${S.fc[+i]}」と 予報する。`); },
+  forecast() {
+    if (S.fc.includes('?')) return say('3つの町の あすの天気を、ぜんぶ 決めよう。（タップで 晴れ・雨が 変わる）');
+    if (S.dl.includes('？')) return say('写真ア・イ・ウが いつの 写真かも、ぜんぶ 決めよう。（写真の 右下を タップ）');
+    if (S.fc.join() === '晴れ,晴れ,雨' && S.dl.join() === DL.join()) { S.sky = true; give('k2'); note('sky'); sOpen(); say('予報が 当たった！ 機械から「川のカギ」が 出てきた。\n天気マシンも 動きだした。（博士のメモに 書いた）'); } else { sBad(); say(`写真の日か 予報の どれかが ちがう。教科書で、雲の 動き方を 調べよう。\n${junk()}`); }
+  },
+  next() {
+    S.cloud = (S.cloud + 1) % 5;
+    say(['西の海に 新しい 雲が できた。', '雲が 熊本に 来た。研究所の外は 雨に なった！ 川の水も ふえているはずだ。', '雲は 大阪へ。熊本は 晴れた。', '雲は 東京へ。熊本は 晴れている。', '雲は 東の海へ ぬけた。熊本は 晴れている。'][S.cloud]);
+  },
+  icebox() {
+    if (has('ice') || has('ice2')) return say('氷は もう 持っている。');
+    if (!S.got.ice) { S.got.ice = true; give('ice'); sGet(); return say('氷を 手に入れた。……氷の中に、うっすら 何か 見える？'); }
+    give('ice2'); sGet(); say('ふつうの 氷を 手に入れた。ものを 冷やせる。');
+  },
+  box() {
+    if (S.box) { if (S.gotB10) return say('もう 何もない。'); S.gotB10 = true; give('b10'); page(1); sGet(); return say('数字の レンガ「10」と、博士の日記の 1ページ目を 手に入れた！\n（日記は「博士のメモ」で 読める）'); }
+    keypad();
+  },
+  /* 川 */
+  rock() { say('大きな 岩だ。人の力では 動かない。後ろに 横あなが ある。'); },
+  stone(s) { S.stoneSel = S.stoneSel === s ? null : s; },
+  put(k) {
+    if (S.stones[k] && !S.stoneSel) { S.stones[k] = null; return; }
+    if (!S.stoneSel) return say('先に 下の 石を タップして えらぼう。');
+    S.stones[k] = S.stoneSel; S.stoneSel = null;
+    if (Object.values(S.stones).some(x => !x)) return;
+    if (['up', 'mid', 'low'].every(x => S.stones[x] === x)) { S.wall1 = true; note('stone'); sOpen(); say('正解！ かべが 開いて、水門の プログラムが あらわれた。\n……でも、順番が おかしいぞ？（博士のメモに 書いた）'); } else { sBad(); S.stones = { up:null, mid:null, low:null }; say(`ちがうようだ…。石は 流されながら、ぶつかって どう 変わる？\n${junk()}`); }
+  },
+  model() {
+    if (!S.solved.flow) return quizCard('flow');
+    if (S.bendOK && !S.got.fude) { S.got.fude = true; give('fude'); page(2); sGet(); return say('流れついた 小箱から、筆と、博士の日記の 2ページ目を 手に入れた！'); }
+    if (S.bendOK) return say('川岸は しっかり 守られている。');
+    bendCard();
+  },
+  /* 倉庫 */
+  turn() { S.turn = S.turn === 'right' ? 'left' : 'right'; say(`「${S.turn === 'right' ? '右' : '左'}を 向く」に 変えた。`); },
+  runStore,
+  /* 温室 */
+  memoGreen() { say('「寒い温室に 種子を まいた。なぜ 芽が 出ないのか？」\n発芽に いる ものを、教科書で 調べてから 育てよう。'); },
+  bucket(_, it) {
+    if (!rain()) return say('外の バケツは 空だ。雨が ふれば 水が たまりそうだ。');
+    if (has('mizu')) return say('水は もう 持っている。');
+    give('mizu'); sGet(); say('雨水が たまっている。バケツの水を 手に入れた。');
+  },
+  cot(_, it) {
+    const g = S.g;
+    if (it === 'seed') { g.seed = 'cot'; take('seed'); return say('だっし綿の 上に、ヘチマの種子を 置いた。'); }
+    if (it === 'mizu') { if (g.wet) return say('もう しめっている。'); g.wet = true; take('mizu'); return say(g.stage ? '水を やった。' : 'だっし綿を 水で しめらせた。'); }
+    if (it === 'fert') { if (!g.stage) return say('今は まだ 使わないでおこう。'); if (g.fert) return say('肥料は もう やった。'); g.fert = true; take('fert'); sGet(); return say('肥料を やった。'); }
+    if (it) return say('ここでは 使えない。');
+    if (!g.stage && g.seed === 'cot') { g.seed = null; give('seed'); return say('種子を 取り上げた。'); }
+    say(g.stage ? ['', '小さな 芽が 出ている。', 'ヘチマが 大きく 育って、花が 2しゅるい さいた。', 'りっぱな 実が なっている。'][g.stage] : `だっし綿が ある。${g.wet ? 'しめっている。' : 'かわいている。'}`);
+  },
+  cup(_, it) {
+    const g = S.g;
+    if (it === 'seed') { g.seed = 'cup'; take('seed'); return say('コップの 水の中に、種子を しずめた。'); }
+    if (it) return say('ここでは 使えない。');
+    if (g.seed === 'cup') { g.seed = null; give('seed'); return say('種子を 取り上げた。'); }
+    say('コップに 水が いっぱい 入っている。');
+  },
+  cover(_, it) { if (it) return ACT.cot(_, it); // おおいの 上から 使っても、中の だっし綿に 届く
+    S.g.cover = !S.g.cover; say(S.g.cover ? 'おおいを かぶせた。中は まっ暗だ。' : 'おおいを 取った。光が 当たる。'); },
+  week, tank, tankbox,
+  'fl'(w, it) {
+    const g = S.g;
+    if (g.stage === 3) { if (w !== 'f') return say('アの花は かれて 落ちた。'); if (S.got.hari) return say('実の中は 空っぽだ。'); S.got.hari = true; give('hari'); sGet(); return say('実を わると、種子と いっしょに「時計のはり」が 出てきた！'); }
+    if (it !== 'fude') return say(it ? 'ここでは 使えない。' : w === 'm' ? 'アの花だ。まん中に 黄色い 粉が ついている。' : 'イの花だ。花の下が、小さな 実のように ふくらんでいる。');
+    if (w === 'm') { g.pollen = true; return say('筆に アの花の 粉を つけた。'); }
+    if (!g.pollen) return say('筆には まだ 何も ついていない。');
+    g.poll = true; note('poll'); sGet(); say('筆の 粉を、イの花の まん中の 先に つけた。さて、どうなる？');
+  },
+  ord(i) {
+    i = +i;
+    if (S.ordSel === null) { S.ordSel = i; return say('入れかえる 相手の ブロックを タップしよう。'); }
+    if (S.ordSel !== i) { const o = S.order; [o[i], o[S.ordSel]] = [o[S.ordSel], o[i]]; say('順番を 入れかえた。'); }
+    S.ordSel = null;
+  },
+  hole(w, it) {
+    if (w === 'river' && S.ordSel !== null && !it) return ACT.ord(S.order.indexOf('open')); // 入れかえの とちゅうで あなに さわっても、ブロックを さわったことに する
+    S.ordSel = null;
+    const old = S.br[w];
+    if (isBrick(it)) { take(it); if (old) give(old); S.br[w] = it; sGet(); return say(`レンガ「${it.slice(1)}」を はめた。スタートを おして 試そう。`); }
+    if (it) return say('ここには 数字の レンガしか はまらない。');
+    if (old) { S.br[w] = null; give(old); return say(`レンガ「${old.slice(1)}」を 取り外した。`); }
+    const where = Object.values(S.br).some(Boolean) ? 'ほかの かべに はめた レンガは、取り外して 使える。' : '';
+    say(`数字の レンガを はめる あなだ。持っている レンガを えらんで タップしよう。\n${where}`);
+  },
+  runRiver, runClock, runExit,
+  cave() { S.cave = true; give('b3'); give('k3'); give('omori'); sGet(); say('横あなの 箱に、レンガ「3」・時計のカギ・50gのおもりが 入っていた！'); },
+  /* 時計 */
+  hook(_, it) {
+    if (it === 'omori') { take('omori'); S.hung = true; sGet(); return say('50gの おもりを つるした。左の おもりより ずっと 重い。\nリズムを そろえるには、どこを 変える？'); }
+    say(S.hung ? '右の ふりこだ。長さと ふれはばを 変えられる。' : 'ひもの先に 何も ついていない。おもりが いる。');
+  },
+  len(d) { S.len = Math.max(20, Math.min(90, S.len + +d)); },
+  amp(a) { S.amp = +a; },
+  swing,
+  pairbox() { if (!S.solved.pair) return quizCard('pair'); say('箱は もう 空っぽだ。'); },
+  face(_, it) {
+    if (it === 'hari') { take('hari'); S.hand = true; sOpen(); return say('時計に はりを 取り付けた！ これで かねが 動くはずだ。'); }
+    say(S.hand ? '時計が 動いている。' : '時計の はりが ない。どこかに ないだろうか。');
+  },
+  exitword() { if (!S.bell) return say('合言葉の 板だ。まだ 動いていない。'); if (S.solved.exit) return say('合言葉「はれのひ」。晴れの日に だけ 開く とびら…。'); quizCard('exit'); },
+};
+
+/* ---- 倉庫：荷物ロボットの プログラム ---- */
+function runStore() {
+  const a = S.br.r1, b = S.br.r2;
+  if (!a || !b) return say('2つの あなに、数字の レンガを 1つずつ はめよう。');
+  let [c, r] = START, bump = false; const path = [[c, r, 0]], dy = S.turn === 'right' ? 1 : -1;
+  const go = (dc, dr, n, ang) => { for (let i = 0; i < n && !bump; i++) { const c2 = c + dc, r2 = r + dr; if (c2 < 0 || c2 >= COLS || r2 < 0 || r2 >= ROWS || SHELVES.includes(`${c2},${r2}`)) { bump = true; break; } c = c2; r = r2; path.push([c, r, ang]); } };
+  go(1, 0, +a.slice(1), 0); if (!bump) { path.push([c, r, 90 * dy]); go(0, dy, +b.slice(1), 90 * dy); }
+  const g = GOODS[`${c},${r}`], robo = $('scene').querySelector('#robo');
+  say('荷物ロボットが 動いている…');
+  anim(path.length * 260, p => {
+    const t = p * (path.length - 1), i = Math.min(path.length - 2, Math.floor(t)), f = t - i, A0 = path[i], B0 = path[i + 1], [x0, y0] = cellXY(A0[0], A0[1]), [x1, y1] = cellXY(B0[0], B0[1]);
+    robo.setAttribute('transform', `translate(${x0 + (x1 - x0) * f},${y0 + (y1 - y0) * f}) rotate(${A0[2] + (B0[2] - A0[2]) * f})`);
+  }, () => {
+    if (bump) { sBad(); return say('ガシャン！ ロボットが たなか かべに ぶつかって、もどってきた。\nます目を 数えて、数と 向きを 考え直そう。'); }
+    if (!g || S.got[g]) { sBad(); return say('ロボットは 止まったが、そこには 何もない。\nほしい 荷物まで、何ますと 何ます？'); }
+    S.got[g] = true; give(g); sOpen(); say(`ロボットが「${ITEMS[g]}」を 取ってきた！`);
+  });
+}
+
+/* ---- 温室 ---- */
+function week() {
+  const g = S.g;
+  if (g.stage === 0) {
+    if (!g.seed) return say('まだ 種子を まいていない。');
+    if (g.seed === 'cot' && g.wet && g.warm) { g.stage = 1; note('sprout'); sOpen(); return say(`1週間 たった。芽が 出た！${g.cover ? ' おおいで 暗くても、芽は 出た。' : ''}\n（博士のメモに 書いた）`); }
+    sBad(); return say(`1週間 たった。……芽は 出なかった。発芽に いる ものは 3つ。\n${junk()}`);
+  }
+  if (g.stage === 1) {
+    if (!g.cover && !rain() && g.fert) { g.stage = 2; note('grow'); sOpen(); return say('何週間か たった。ヘチマが 大きく 育って、花が 2しゅるい さいた！\n（博士のメモに 書いた）'); }
+    sBad(); return say(`1週間 たった。芽は ひょろひょろの ままだ。よく 育つには 何が いる？\n${junk()}`);
+  }
+  if (g.stage === 2) {
+    if (g.poll) { g.stage = 3; take('fude'); sOpen(); return say('何週間か たった。イの花が、大きな 実に なった！'); }
+    sBad(); return say(`1週間 たった。花は 実に ならずに しぼみ、新しい 花が さいた。\n${junk()}`);
+  }
+  say('実は もう じゅうぶん 大きい。');
+}
+function tank(_, it) {
+  if (it === 'lens' && !S.lens) { S.lens = true; take('lens'); sGet(); return say('水そうに 虫めがねを 取り付けた。ひれの 形まで よく見える！\n「おすは どれ？」の箱を 開けよう。'); }
+  say(S.lens ? 'メダカが 6ぴき いる。下の 箱を タップすると、大きく 見られる。' : 'メダカが 6ぴき いる。小さくて、ひれの 形が よく見えない。');
+}
+function tankbox() {
+  if (S.solved.medaka) return say('箱は もう 空っぽだ。');
+  if (!S.lens) return say('「おすは どれ？」と 書いてある。メダカが 小さくて、見分けられない。');
+  quizCard('medaka');
+}
+
+/* ---- 川のもけい：曲がった川の どこを 守る？ ---- */
+const BEND = { ア:[200, 22], イ:[200, 108], ウ:[430, 150], エ:[430, 240] };
+function bendCard(msg = '') {
+  pop(`<h2>川のもけい：大水が 来る前に、川岸を 2か所 守れ</h2><svg viewBox="0 0 640 262" class="pic">${R(0, 0, 640, 262, '#cfe8b8', 10)}
+    <path d="M-10 150 C90 150 90 62 200 62 C310 62 310 196 430 196 C540 196 540 110 660 110" stroke="#4dabf7" stroke-width="56" fill="none"/><path d="M-10 150 C90 150 90 62 200 62 C310 62 310 196 430 196 C540 196 540 110 660 110" stroke="#d0ebff" stroke-width="3" stroke-dasharray="16 14" fill="none"/>
+    ${T(14, 216, '流れる向き →', 17, '#1864ab', 'start')}${Object.entries(BEND).map(([k, [x, y]]) => (S.bend.includes(k) ? R(x - 46, y - 10, 92, 20, '#8a5a34', 4, 'stroke="#5c3a1e" stroke-width="3"') : '') + `<circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="#22303c" stroke-width="3"/>` + T(x, y + 7, k, 19)).join('')}</svg>
+    <p>ブロックは 2つ。川岸が けずられやすい 所に 置こう。</p><div class="row tight">${Object.keys(BEND).map(k => `<button class="btn ${S.bend.includes(k) ? '' : 'sub'}" data-bend="${k}">${k} ${S.bend.includes(k) ? '（置いた）' : ''}</button>`).join('')}</div>
+    <p id="ng" role="status">${msg}</p><div class="row tight"><button class="btn" data-pop="flood">大水を 流す</button><button class="btn sub" data-pop="close">とじる</button></div>`);
+}
+function bendFlood() {
+  if (S.bend.length < 2) { $('ng').textContent = 'ブロックを 2つ 置こう。'; return; }
+  if ([...S.bend].sort().join() === 'ア,エ') { S.bendOK = true; note('flow'); closePop(); sOpen(); say('大水が 流れたが、川岸は くずれなかった！ 上流から 小箱が 流れついた。\nもう一度 タップして 取ろう。（博士のメモに 書いた）'); return render(); }
+  S.bend = []; sBad(); const j = junk(); render(); bendCard(`川岸が けずられて くずれた…。${j}`);
+}
+
+/* ---- アルコールを 入れる・何℃まで 温めるか 決める ---- */
+function refill() {
+  if (S.lit) return say('火が ついている ランプに アルコールを 入れるのは、とても きけん！');
+  if (S.fuel) return say('アルコールは まだ 入っている。');
+  S.fuel = true; sGet(); say('ランプに アルコールを 1回分 入れた。');
+}
+function planCard(p) {
+  pop(`<h2>ビーカー${p}を、何℃まで 温める？</h2><p>アルコールは 1回分。火をつけたら、やり直せない。</p><div class="row">${[30, 40, 50, 60].map(t => `<button class="btn" data-pop="heat${t}">${t}℃</button>`).join('')}<button class="btn sub" data-pop="close">まだ 考える</button></div>`);
+}
+function startHeat(t) { closePop(); S.goal = t; S.lit = true; S.fuel = false; say(`火が ついた。ビーカー${S.lampAt}を ${t}℃まで 温める…`); render(); }
+
+/* ---- 川の プログラムを 動かす ---- */
+function runRiver() {
+  const b = S.br.river;
+  if (!b) return say('あなに 数字の レンガを はめよう。');
+  S.ordSel = null;
+  if (!S.rock) return say('岩は もう 流れた。横あなを 調べよう。');
+  const io = S.order.indexOf('open'), iw = S.order.indexOf('wait'), ic = S.order.indexOf('close');
+  const power = +b.slice(1) * (rain() ? 1 : .3); // 雨の日は 川の水が 多い
+  const out = ic < io ? 'nostop' : !(io < iw && iw < ic) ? 'short' : power < 2 ? 'sand' : power < 4.5 ? 'peb' : power < 8 ? 'rock' : 'flood';
+  const q = id => $('scene').querySelector('#' + id), flows = [...$('scene').querySelectorAll('.flow')];
+  const speed = out === 'short' ? 40 : 60 + power * 75, lv = { short:0, nostop:1, sand:1, peb:2, rock:3, flood:3 }[out];
+  say('水門の プログラムが 動いている…');
+  anim(out === 'short' ? 1200 : 3400, (p, t) => {
+    q('gate').setAttribute('transform', `translate(0,${-(out === 'short' ? 14 : 70) * Math.min(1, p * 5) * (out === 'nostop' ? 1 : Math.min(1, (1 - p) * 8))})`);
+    flows.forEach(f => { const y = f.getAttribute('transform').split(',')[1]; f.setAttribute('transform', `translate(${(+f.dataset.x + t * speed) % 660 - 40},${y}`); });
+    if (lv >= 1) q('sand').setAttribute('transform', `translate(${p * 560},0)`);
+    if (lv >= 2) q('peb').setAttribute('transform', `translate(${p * 480},0)`);
+    if (lv >= 3 && p > .2) q('rock').setAttribute('transform', `translate(${(p - .2) * 420},${(p - .2) * 30}) rotate(${(p - .2) * 110} 418 260)`);
+    if (out === 'flood') q('flood').setAttribute('opacity', Math.min(1, p * 3));
+  }, () => {
+    if (out === 'rock') { S.rock = false; note('river'); sOpen(); say('岩が 流された！ 横あなの中に 箱が ある。\n雨で 水がふえ、流れが速くなったからだ。（博士のメモに 書いた）'); return; }
+    const j = out === 'flood' ? junk() : '';
+    sBad();
+    say({
+      short:'水門は あいて すぐ しまった。水が ほとんど 流れない。\n「あける」と「しめる」の 間に 何が いる？',
+      nostop:'水門を しめた あとに、あけている。あけっぱなしに なって、ためた水が なくなった…\nプログラムは 上から 順に 動く。順番を 見直そう。',
+      sand:'すなだけ 流れた。水の力が 足りない。',
+      peb:'小石まで 流れた。でも 岩は 動かない。もっと 流れを 速くするには？',
+      flood:`大水だ！ 運ばれた 石と すなで 横あなが うまった。多すぎても だめだ。\n${j}`,
+    }[out]);
+  });
+}
+
+/* ---- 2つの ふりこを ゆらす（1往復の時間は 長さだけで 決まる） ---- */
+const period = cm => 2 * Math.PI * Math.sqrt(cm / 980);
+function swing() {
+  if (!S.hung) return say('右の ふりこに、まず おもりを つるそう。');
+  const l = $('scene').querySelector('#pL'), r = $('scene').querySelector('#pR');
+  say('2つの ふりこの リズムを よく 見よう…');
+  anim(8000, (p, t) => {
+    l.setAttribute('transform', `rotate(${20 * Math.cos(2 * Math.PI * t / period(PEND_CM))} 150 ${PY})`);
+    r.setAttribute('transform', `rotate(${S.amp * Math.cos(2 * Math.PI * t / period(S.len))} 430 ${PY})`);
+  }, () => {
+    if (S.len === PEND_CM) { if (!S.wall2) { S.wall2 = true; note('pend'); sOpen(); } say('リズムが ぴったり そろった！ 重さが ちがっても、長さが 同じなら 同じ リズムだ。\nかべが 開いた。（博士のメモに 書いた）'); } else { sBad(); say(S.len < PEND_CM ? '右の ふりこの 方が、1往復の 時間が 短い。（速い）' : '右の ふりこの 方が、1往復の 時間が 長い。（ゆっくり）'); }
+  });
+}
+
+/* ---- かねの プログラム ---- */
+function runClock() {
+  if (!S.hand) return say('時計の はりが なくて、動かない。どこかに ないだろうか。');
+  if (!S.br.clock) return say('あなに 数字の レンガを はめよう。');
+  const n = +S.br.clock.slice(1), bob = $('scene').querySelector('#bob'), cnt = $('scene').querySelector('#cnt');
+  const word = h => `${Math.floor(h / 2)}往復${h % 2 ? '半' : ''}`;
+  say('ふりこが ゆれている… 何往復するか 数えよう。');
+  anim(n * 600, p => {
+    const h = p * n; bob.setAttribute('transform', `rotate(${-28 * Math.cos(Math.PI * h)} 781 136)`);
+    cnt.textContent = word(Math.floor(h + .001));
+  }, () => {
+    if (n === 10) { S.bell = true; note('turn'); sBell(); say('ゴーン ゴーン ゴーン… ちょうど 5往復で かねが 鳴った！\n出口の方で、何かが 開く音がした。（博士のメモに 書いた）'); } else { sBad(); say(`${word(n)}で 止まった。かねは 鳴らない。\nブロックには「かた道」と 書いてある…`); }
+  });
+}
+
+/* ---- 出口の プログラム ---- */
+function runExit() {
+  if (!S.solved.exit) return say('スタートが おせない。先に 右の「合言葉」が いるようだ。');
+  if (!S.br.exit) return say('あなに 数字の レンガを はめよう。');
+  if (rain()) { sBad(); return say('プログラムは 動いたが、何も 起きない。\n「もし 天気＝晴れ なら」。今の天気は…？'); }
+  const n = +S.br.exit.slice(1), lk = [0, 1, 2].map(i => $('scene').querySelector('#lk' + i));
+  say('カギが 1つずつ 回っていく…');
+  anim(n * 650, p => {
+    const h = p * n;
+    lk.forEach((e, i) => { let turns = 0; for (let j = i; j < n; j += 3) turns += Math.max(0, Math.min(1, h - j)); e.setAttribute('transform', `rotate(${turns * 90} ${130 + i * 80} 250)`); });
+  }, () => {
+    if (n === 3) { S.clear = true; sOpen(); say('3つの カギが ぜんぶ 開いた！'); setTimeout(() => { if (S.clear) clearCard(); }, 1600); } else { sBad(); say('3つ 開いたのに、まだ 回し続けて、また しまってしまった…。\nくり返す 回数を 見直そう。'); }
+  });
+}
+
+/* ============ ヒント（今 どこで 止まっているかで 変わる） ============ */
+const HINTS = {
+  find:['薬品室で 開けられそうな 所を 全部 タップしてみよう。', 'たなに アルコールランプ、引き出しに マッチが ある。'],
+  // 薬品室は 答えを 言わず、教科書の どこを 見るかを 言う
+  alum:['教科書の「もののとけ方」で、水の温度と とける量の 表か グラフを さがそう。', '温度を上げたとき、とける量が 大きく ふえるのは 食塩？ ミョウバン？ 実験の記録の A・B・Cと くらべよう。', `どのビーカーにも ${PUT_G}g 入っている。${PUT_G}gが ぜんぶ とけるのは 何℃のときか、記録の表で 読もう。`],
+  words:['ランプの アルコールが ない。薬品室の たなに、言葉で開く アルコールの箱が ある。', '教科書の「もののとけ方」で、太い字の 言葉を さがそう。とけのこりを こす実験と、食塩を 取り出す実験の ページ。'],
+  fill:['ランプは 空だ。薬品室の たなの箱にある アルコールの びんを 持って、ランプに 使おう。'],
+  door1:['手に入れた カギを えらんで、ろうかの とびらで 使おう。'],
+  mass:['薬品室の てんびんを 見よう。食塩は 見えないのに、左が 下がっている。なぜ？', '教科書の「もののとけ方」で、とかす前と とかした後の 重さを くらべた実験を さがそう。', '3つめは、実験の記録の どの行が ミョウバンかを 決めてから、入れた量と くらべよう。'],
+  sky:['教科書の「天気の変化」で、雲が どちらから どちらへ 動くかを さがそう。', 'その 向きに 合うように、写真ア・イ・ウを 古い順に ならべると…？', 'きょうの 雲は、あす どの町の 上に 来る？ 雲が 通りすぎた 町は？'],
+  salt:['気象室の 食塩水から、食塩だけを 取り出そう。冷やす？ 温める？', '水を じょう発させる。ランプと マッチは どこに 置いてきた？', `ランプを 食塩水の 皿の下に 置いて 火を つける。番号は ${CODE}。`],
+  door2:['「川のカギ」を ろうかの 川の研究室で 使おう。'],
+  stone:['石は 流されながら、ぶつかったり けずられたり する。', '上流は 大きくて 角ばった石。下流は 小さくて 丸い石。'],
+  river:['プログラムは 上から 順に 動く。まず 水門を どうする？', '順番は「あける → 待つ → しめる」。水の量は 天気でも 変わる。', '気象室の 天気マシンで 熊本を 雨にする。レンガは 5。'],
+  cave:['岩が なくなった 横あなの 箱を タップ。'],
+  door3:['「時計のカギ」を ろうかの 時計の部屋で 使おう。'],
+  pend:['右の ふりこに 50gの おもりを つるそう。', 'ふれはばと 長さ、1つずつ 変えて 試そう。', '左の ふりこの 長さを ものさしで 読む。右も 同じ 60cmに する。'],
+  clock:['「かた道」を 何回で 5往復に なる？', '1往復は かた道2回。5往復は…？', 'レンガ 10。気象室の 箱に あった レンガだ。（川の かべに 置いてきたなら 取りに行こう）'],
+  robo1:['倉庫の 荷物ロボットに、ろ紙を 取ってきて もらおう。ロボットから ろ紙まで、前へ 何ます？ 曲がって 何ます？', 'レンガは、ほかの かべから 取り外しても 使える。ロボットから 見て、右と 左の どちらに 曲がる？'],
+  cryst:['温室の とびらの くぼみは、ミョウバンの 結晶の 形だ。薬品室の ビーカーから 取り出せないかな。', '教科書の「もののとけ方」で、とけた ミョウバンを 取り出す 実験を さがそう。', '温めて ぜんぶ とかす → どうする？ → つぶを 液から 取り分ける。'],
+  green:['ミョウバンの「結晶」を、ろうかの 温室の とびらに 使おう。'],
+  iceA:['薬品室の ビーカーAの 底に、何かの かげが 見える。温めても とけなかったね。', '教科書で、食塩の とける量を ふやす 方法を さがそう。', '氷が とけると 何に なる？'],
+  flow:['川の研究室の 左下に「川のもけいの箱」が ある。', '教科書の「流れる水のはたらき」で、3つの はたらきの 名前を さがそう。'],
+  bend:['教科書で、川の 曲がった所の 外側と 内側を くらべた 図を さがそう。', '流れが 速いのは 外側？ 内側？ それは もけいの どこ？'],
+  robo2:['ヘチマを よく 育てるには「肥料」が いる。倉庫の ロボットに 取ってきて もらおう。'],
+  robo3:['メダカの ひれを 見るには「虫めがね」が いる。倉庫の ロボットに 取ってきて もらおう。'],
+  sprout:['教科書の「植物の発芽」で、発芽に いる 3つの 条件を さがそう。', '水は 外の バケツに たまる。天気を 変えるには？ 温度を 上げるには、何を 使う？', '種子を 水の中に しずめると、何が たりなくなる？'],
+  grow:['教科書の「植物の成長」で、よく 育つ 条件を さがそう。', '光は 当たっている？ 天気は？ 養分は？'],
+  poll:['教科書の「花から実へ」で、おばなと めばなの ちがいを さがそう。', 'どちらの花の 粉を、どちらの花に つける？ 筆は 川の研究室の もけいの 箱に ある。', '粉を つけたら、しばらく 待とう。'],
+  fruit:['実に なった所を タップ。'],
+  medaka:['教科書の「メダカのたんじょう」で、おすと めすの ひれの ちがいを さがそう。', 'せびれに 切れこみが あるのは どっち？'],
+  pair:['時計の部屋の「くらべる箱」を 見よう。', '「重さ」を 調べる ときは、重さだけ ちがって、ほかは 同じ 2つを えらぶ。'],
+  hand:['「時計のはり」を、かねの プログラムの 上の 時計に 使おう。'],
+  word:['「博士のメモ」に ある 日記の、赤い字を 1ページから 順に 読もう。'],
+  exit1:['「もし 天気＝晴れ なら」と 書いてある。まどの外を 見よう。', '気象室の 天気マシンで、熊本を 晴れに しよう。'],
+  exit2:['カギあなは いくつ？', 'レンガ 3 を はめて スタート。'],
+};
+function step() {
+  const dry = !S.fuel && !S.lit ? (S.solved.words || has('alc') ? 'fill' : 'words') : null; // ランプが 空
+  const g = S.g, o = S.open, got = S.got, tools = S.lampAt !== 'cab' && S.drawer && has('match');
+  // [ヒント, 部屋, もう 解いたか, 今 できるか]。上から 順に、進む 順番
+  const list = [
+    ['find', 'lab', tools, true], [dry || 'alum', 'lab', S.gotK1, true], ['mass', 'lab', S.gotB5, true],
+    ['door1', 'hall', o.sky, S.gotK1], ['sky', 'sky', S.sky, o.sky], [S.dry < 5 && dry || 'salt', 'sky', S.gotB10, o.sky],
+    ['robo1', 'store', got.roshi, S.gotB5 && S.gotB10], [S.cryst === 0 && dry || 'cryst', 'lab', S.cryst === 2, got.roshi && got.ice], ['iceA', 'lab', got.seed && got.b6, got.ice],
+    ['door2', 'hall', o.river, S.sky], ['stone', 'river', S.wall1, o.river], ['river', 'river', !S.rock, S.wall1 && S.gotB5], ['cave', 'river', S.cave, !S.rock],
+    ['flow', 'river', S.solved.flow, o.river], ['bend', 'river', got.fude, S.solved.flow],
+    ['green', 'hall', o.green, S.cryst === 2], ['robo2', 'store', got.fert, got.b6 && S.cave], ['robo3', 'store', got.lens, S.cave && S.gotB5],
+    [g.seed && g.wet && !g.warm && dry || 'sprout', 'green', g.stage > 0, o.green && got.seed], [got.fert ? 'grow' : 'robo2', 'green', g.stage > 1, g.stage === 1],
+    ['poll', 'green', g.stage > 2, g.stage === 2], ['fruit', 'green', got.hari, g.stage === 3], [got.lens ? 'medaka' : 'robo3', 'green', S.solved.medaka, o.green],
+    ['door3', 'hall', o.clock, S.cave], ['pend', 'clock', S.wall2, o.clock], ['pair', 'clock', S.solved.pair, o.clock], ['hand', 'clock', S.hand, got.hari && S.wall2], ['clock', 'clock', S.bell, S.hand && S.wall2],
+    ['word', 'exit', S.solved.exit, S.bell && S.pages.length === 4], [rain() ? 'exit1' : 'exit2', 'exit', S.clear, S.solved.exit],
+  ].filter(([, , done, can]) => !done && can);
+  return (list.find(x => x[1] === S.room) || list[0] || ['exit2'])[0]; // 今 いる 部屋の 謎を 先に えらぶ
+}
+
+/* ============ まどの カード ============ */
+let popAt = 0; // カードを 出した 直後の 連打は 受けつけない
+const pop = html => { popAt = performance.now(); $('card').innerHTML = html; $('pop').classList.add('on'); };
+const closePop = () => $('pop').classList.remove('on', 'dark');
+function hintCard() {
+  const s = step(), n = S.hints[s] || 0, list = HINTS[s];
+  pop(`<h2>ヒント</h2>${list.slice(0, n).map((h, i) => `<div class="memo">${i + 1}．${h}</div>`).join('') || '<p>まだ ヒントを 見ていない。</p>'}
+    <div class="row">${n < list.length ? `<button class="btn" data-pop="hint">ヒント${n + 1}を 見る（＋${HINT_SEC / 60}分）</button>` : '<p>この謎の ヒントは これで 全部。</p>'}<button class="btn sub" data-pop="close">とじる</button></div>`);
+}
+const memoList = () => S.notes.map(n => `<div class="memo">${NOTES[n]}</div>`).join('');
+const diaryList = () => S.pages.length ? `<h2>博士の日記（${S.pages.length}／4ページ）</h2>` + [...S.pages].sort().map(n => { const [t, r] = DIARY[n - 1]; return `<div class="memo diary"><b>${n}</b>　${t.replace(r, `<em>${r}</em>`)}</div>`; }).join('') : '';
+function memoCard() { pop(`${diaryList()}<h2>博士のメモ（${S.notes.length}／${Object.keys(NOTES).length}）</h2>${memoList() || '<p>まだ 何も ない。謎を 解くと ふえていく。</p>'}<div class="row"><button class="btn" data-pop="close">とじる</button></div>`); }
+function menuCard() {
+  pop(`<h2>メニュー</h2><p>とちゅうの ようすは、この端末に 自動で 残ります。</p><div class="row"><button class="btn" data-pop="close">つづける</button>
+    <button class="btn sub" data-pop="mute">音を ${mute ? '出す' : '消す'}</button><button class="btn sub" data-pop="reset1">はじめから やり直す</button></div>`);
+}
+/* ---- 実験の記録（A・B・Cが 何かは 書かない） ---- */
+function recordCard() {
+  const back = $('pop').classList.contains('on') && $('card').querySelector('.field'); // 問題の とちゅうで 見たときは、問題に もどる
+  const row = p => `<tr><th>${p}</th>${[20, 40, 60].map(t => `<td>${DISSOLVE[p][t].toFixed(1)}g</td>`).join('')}</tr>`;
+  pop(`<h2>実験の記録：水50mLに とけた量</h2><table class="rec"><tr><th></th><th>20℃</th><th>40℃</th><th>60℃</th></tr>${row('A')}
+    <tr><th>B</th><td colspan="3">どの温度でも 白く にごる。置いておくと 底に しずむ</td></tr>${row('C')}</table>
+    <p>A・B・Cは、食塩・ミョウバン・チョークの粉の どれか。どれが どれかは、教科書と くらべて 考えよう。</p><div class="row">${back ? '<button class="btn" data-pop="backq">問題に もどる</button>' : '<button class="btn" data-pop="close">とじる</button>'}</div>`);
+}
+
+/* ---- 3つまとめて 答え合わせ（数・ひらがな） ---- */
+const KANA = 'あいうえお,かきくけこ,さしすせそ,たちつてと,なにぬねの,はひふへほ,まみむめも,や　ゆ　よ,らりるれろ,わ　を　ん'.split(',');
+const DAKU = 'かきくけこさしすせそたちつてとはひふへほ', DAKU2 = 'がぎぐげござじずぜぞだぢづでどばびぶべぼ';
+const SMALL = 'やゆよつ', SMALL2 = 'ゃゅょっ', HAN = 'はひふへほ', HAN2 = 'ぱぴぷぺぽ';
+const swap = (c, a, b) => a.includes(c) ? b[a.indexOf(c)] : b.includes(c) ? a[b.indexOf(c)] : null;
+let quiz = null, cur = 0;
+const quizOf = id => id === 'dark' ? { title:'停電だ！ 理科の 問題に 答えて、明かりを つけよう', kind:'kana', book:'', ng:'ちがうようだ。教科書を 調べてみよう。', qs:[DARK[S.dark]] } : QUIZ[id];
+// ガラクタが たまった：答えるまで とじられない
+function darkCard() { if (S.dark === null || !playing) return; S.ans.dark = ['']; $('pop').classList.add('dark'); quizCard('dark'); }
+function quizCard(id) {
+  quiz = id; cur = 0; const q = quizOf(id), one = q.qs.length === 1;
+  const keys = q.kind === 'num'
+    ? `<div class="keypad wide">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '.', 0].map(n => `<button data-key="${n}">${n}</button>`).join('')}<button data-key="del" class="small">消す</button></div>`
+    : `<div class="kana">${KANA.map(r => `<div>${[...r].map(c => c === '　' ? '<i></i>' : `<button data-key="${c}">${c}</button>`).join('')}</div>`).join('')}</div>
+      <div class="row tight"><button class="btn sub" data-key="daku">か→が</button><button class="btn sub" data-key="han">は→ぱ</button><button class="btn sub" data-key="small">や→ゃ</button><button class="btn sub" data-key="del">1字 消す</button></div>`;
+  pop(`<h2>${q.title}</h2>${q.top ? q.top() : ''}${q.qs.map(([t], i) => `<button class="field" data-field="${i}"><span>${one ? '' : i + 1 + '．'}${t}</span><b></b></button>`).join('')}${keys}
+    <p id="ng" role="status"></p><div class="row tight"><button class="btn" data-pop="judge">${one ? '答え合わせ' : '3つ まとめて 答え合わせ'}</button>${id === 'dark' ? '<button class="btn sub" data-pop="darknext">ほかの 問題に する</button>' : '<button class="btn sub" data-pop="close">とじる</button>'}</div>`);
+  showQuiz();
+}
+function showQuiz() {
+  $('card').querySelectorAll('.field').forEach((f, i) => { f.classList.toggle('on', i === cur); f.querySelector('b').textContent = S.ans[quiz][i] || '　'; });
+}
+function typeKey(k) {
+  let v = S.ans[quiz][cur]; const last = v.slice(-1), rep = c => { if (c) v = v.slice(0, -1) + c; };
+  if (k === 'del') v = v.slice(0, -1);
+  else if (k === 'daku') rep(swap(last, DAKU, DAKU2)); else if (k === 'han') rep(swap(last, HAN, HAN2)); else if (k === 'small') rep(swap(last, SMALL, SMALL2));
+  else if (v.length < 8) v += k;
+  S.ans[quiz][cur] = v; $('ng').textContent = ''; showQuiz(); render();
+}
+function judge() {
+  const id = quiz, q = quizOf(id), a = S.ans[id];
+  if (a.some(x => !x)) { $('ng').textContent = '答えを ぜんぶ 入れよう。'; return; }
+  if (!q.qs.every(([, ok], i) => q.kind === 'num' ? ok.some(o => +a[i] === +o) : ok.includes(a[i]))) {
+    sBad(); const j = id === 'dark' ? '' : junk(); render();
+    $('ng').textContent = `${q.ng}${q.book !== '' ? ` 教科書の「${q.book || 'もののとけ方'}」を 調べよう。` : ''}${j}`; return;
+  }
+  if (id === 'dark') { JUNK.forEach(take); S.dark = null; sOpen(); closePop(); say('明かりが ついた！ ガラクタも 片づいた。つづきを 調べよう。'); return render(); }
+  S.solved[id] = true; sOpen(); closePop(); SOLVED[id](); render();
+}
+const SOLVED = {
+  nums() { note('mass'); say('カチッ。箱が 開いて、中に レンガが 見えた！\n（博士のメモに 書いた）'); },
+  words() { note('word'); say('カチッ。アルコールの箱が 開いた！\n（博士のメモに 書いた）'); },
+  flow() { say('カチッ。箱が 開いて、曲がった川の もけいが 出てきた。\nもう一度 タップして、もけいを 見よう。'); },
+  pair() { note('pair'); page(4); say('カチッ。箱が 開いて、博士の日記の 4ページ目が 出てきた！\n（博士のメモに 書いた）'); },
+  medaka() { note('medaka'); page(3); say('カチッ。箱が 開いて、博士の日記の 3ページ目が 出てきた！\n（博士のメモに 書いた）'); },
+  exit() { say('「はれのひ」——晴れの日。とびらの プログラムが 動くように なった！'); },
+};
+
+let typed = '';
+function keypad() {
+  typed = '';
+  pop(`<h2>3けたの 番号は？</h2><div id="code"></div><div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-num="${n}">${n}</button>`).join('')}<button data-num="x" style="font-size:18px">消す</button><button data-num="0">0</button><button data-pop="close" style="font-size:18px">とじる</button></div>`);
+}
+function typeNum(n) {
+  typed = n === 'x' ? '' : (typed + n).slice(0, 3); $('code').textContent = typed;
+  if (typed.length < 3) return;
+  if (typed === CODE) { S.box = true; if (S.dry >= 5) note('salt'); sOpen(); closePop(); say('カチッ。箱が 開いた！ 中に 何か ある。'); render(); } else { sBad(); typed = ''; setTimeout(() => { if ($('code')) $('code').textContent = typed; }, 350); }
+}
+function clearCard() {
+  const h = Object.values(S.hints).reduce((a, b) => a + b, 0);
+  pop(`<h1>だっしゅつ 成功！</h1><p style="font-size:24px"><b>タイム ${fmt(total())}</b>（ヒント ${h}こ・足された時間 ${fmt(S.pen)}）</p>
+    <p>この研究所の とびらを 開けたのは、カギではなく 理科のきまりだった。</p>${memoList()}
+    <p><b>ふり返り：</b>1つ えらんで「どの とびらが、どの きまりで 開いたか」を 班で 説明しよう。</p>
+    <div class="row"><button class="btn sub" data-pop="reset1">はじめから やり直す</button></div>`);
+}
+function startCard() {
+  const old = load(), can = old && old.sec > 5 && !old.clear;
+  pop(`<h1>なぞの研究所から<br>だっしゅつせよ！</h1>
+    <p>博士の研究所に とじこめられた。とびらを 開ける カギは、5年生の 理科の きまり。班で 力を合わせて 脱出しよう。</p>
+    <ul><li>あやしい 所は タップして 調べる。</li><li>もちものは タップで えらんで、使う所を タップ。（ドラッグでも よい）</li><li>前に 使った ものを、もう一度 使うことも ある。</li><li>まちがえると ガラクタが ふえる。3つ たまると 停電だ。教科書を 見て、よく考えよう。</li><li>ヒントを 見ると 1分 足される。</li></ul>
+    <div class="row">${can ? `<button class="btn" data-pop="cont">つづきから（${fmt(old.sec + old.pen)}）</button>` : ''}${old && old.clear ? `<button class="btn sub" data-pop="last">前の 結果を 見る（${fmt(old.sec + old.pen)}）</button>` : ''}<button class="btn ${can ? 'sub' : ''}" data-pop="new">はじめから</button></div>`);
+}
+const POP = {
+  close:closePop,
+  hint() { const s = step(); S.hints[s] = (S.hints[s] || 0) + 1; penalty(HINT_SEC); save(); hintCard(); },
+  mute() { mute = !mute; menuCard(); },
+  reset1() { pop('<h2>はじめから やり直す？</h2><p>今までの ようすは 消えます。</p><div class="row"><button class="btn" data-pop="new">やり直す</button><button class="btn sub" data-pop="' + (S.clear ? 'clear' : 'close') + '">もどる</button></div>'); },
+  clear:clearCard, record:recordCard, judge, backq() { quizCard(quiz); }, flood:bendFlood,
+  darknext() { S.dark = (S.dark + 1) % DARK.length; darkCard(); },
+  heat30() { startHeat(30); }, heat40() { startHeat(40); }, heat50() { startHeat(50); }, heat60() { startHeat(60); },
+  last() { S = Object.assign(fresh(), load()); playing = true; say('前の 結果'); showTime(); render(); clearCard(); },
+  new() { S = fresh(); begin('研究所の ろうかだ。まずは 薬品室から 調べよう。'); },
+  cont() { S = Object.assign(fresh(), load()); S.lit = false; begin('つづきから 始めよう。'); },
+  // デバッグ：部屋・かべ・箱を 全部 開け、道具を 持った ようすで 始める（「この部屋だけ やり直す」で 謎を 1つずつ 試せる）
+  demo() {
+    S = fresh(); S.demo = true; Object.keys(S.open).forEach(k => { S.open[k] = true; });
+    S.sky = S.wall1 = S.wall2 = S.bell = S.cab = S.drawer = S.gotK1 = S.gotB5 = S.box = S.gotB10 = S.hand = S.lens = true; S.lampAt = 'inv';
+    Object.keys(S.solved).forEach(k => { S.solved[k] = true; }); S.pages = [1, 2, 3, 4]; S.notes = Object.keys(NOTES);
+    S.got = { ice:true }; S.items = ['lamp', 'match', 'alc', 'ice', 'b3', 'b5', 'b6', 'b10', 'omori', 'roshi', 'seed', 'fert', 'fude'];
+    begin('デバッグ：全部の部屋と かべが 開いています。');
+  },
+};
+// デバッグ：今いる 部屋の 謎だけを、解く前に もどす（その部屋で 使う 道具は 持たせる）
+function resetRoom(r) {
+  const f = fresh(), back = keys => keys.forEach(k => { S[k] = f[k]; }), quizBack = ids => ids.forEach(i => { S.solved[i] = false; S.ans[i] = f.ans[i]; });
+  const need = {
+    lab() { back(['cab', 'drawer', 't', 'gotK1', 'gotB5', 'wetA', 'iceA', 'cryst', 'fuel', 'lit']); quizBack(['nums', 'words']); S.got.seed = S.got.b6 = false; ['k1', 'b5', 'b6', 'seed', 'kessho', 'match', 'lamp', 'alc'].forEach(take); S.lampAt = 'cab'; ['ice', 'roshi'].forEach(give); },
+    sky() { back(['day', 'dl', 'fc', 'sky', 'cloud', 'dry', 'box', 'gotB10', 'lit']); S.got.ice = false; ['ice', 'ice2', 'b10', 'k2'].forEach(take); if (!has('lamp')) { S.lampAt = 'inv'; give('lamp'); } S.fuel = true; ['match', 'alc'].forEach(give); },
+    river() { back(['stones', 'stoneSel', 'wall1', 'order', 'ordSel', 'rock', 'cave', 'bend', 'bendOK']); quizBack(['flow']); S.got.fude = false; ['b3', 'k3', 'omori', 'fude'].forEach(take); if (!Object.values(S.br).includes('b5')) give('b5'); if (!Object.values(S.br).includes('b10')) give('b10'); },
+    store() { ['roshi', 'fert', 'lens'].forEach(i => { S.got[i] = false; take(i); }); ['b3', 'b5', 'b6', 'b10'].forEach(b => { if (!Object.values(S.br).includes(b)) give(b); }); },
+    green() { back(['g', 'lit']); quizBack(['medaka']); S.lens = S.got.hari = false; take('hari'); if (!has('lamp')) { S.lampAt = 'inv'; give('lamp'); } S.fuel = true; ['match', 'alc', 'seed', 'fert', 'fude', 'lens'].forEach(give); },
+    clock() { back(['hung', 'len', 'amp', 'wall2', 'bell', 'hand']); quizBack(['pair']); ['omori', 'hari'].forEach(give); if (!Object.values(S.br).includes('b10')) give('b10'); },
+    exit() { back(['clear']); quizBack(['exit']); S.bell = true; S.pages = [1, 2, 3, 4]; if (!Object.values(S.br).includes('b3')) give('b3'); },
+  }[r];
+  if (!need) return say('デバッグ：ろうかでは 使えません。部屋に 入ってから おしてください。');
+  need(); S.demo = true; JUNK.forEach(take); S.dark = null; closePop(); say(`デバッグ：${ROOMS[r]}の 謎を、解く前に もどしました。`); render();
+}
+function begin(t) { playing = true; closePop(); S.room = S.room || 'hall'; say(t); showTime(); render(); lastTick = performance.now(); if (S.dark !== null) darkCard(); }
+
+/* ============ 入力（タップと ドラッグを 1つに まとめる） ============ */
+let down = null;
+const actAt = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest ? e.closest('[data-act],[data-item]') : null; };
+document.addEventListener('pointerdown', e => {
+  if ($('pop').classList.contains('on')) return;
+  const it = e.target.closest('[data-item]');
+  down = { id:e.pointerId, x:e.clientX, y:e.clientY, item:it ? it.dataset.item : null, moved:false, inScene:!!e.target.closest('#scene') };
+});
+document.addEventListener('pointermove', e => {
+  if (!down || e.pointerId !== down.id) return;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true;
+  if (down.moved && down.item) { const g = $('ghost'); if (g.style.display !== 'block') { g.innerHTML = icon(down.item); g.style.display = 'block'; } g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; }
+});
+const endDrag = () => { down = null; $('ghost').style.display = 'none'; };
+document.addEventListener('pointercancel', endDrag);
+document.addEventListener('pointerup', e => {
+  if (!down || e.pointerId !== down.id) return;
+  const d = down; endDrag();
+  const to = actAt(e.clientX, e.clientY);
+  // アルコールの びんを、もちものの ランプに 使う（タップでも ドラッグでも）
+  if (!busy && (d.moved ? to && to.dataset.item === 'lamp' && d.item === 'alc' : d.item === 'lamp' && S.sel === 'alc')) { S.sel = null; refill(); return render(); }
+  if (d.item && !d.moved) { if (!busy) { S.sel = S.sel === d.item ? null : d.item; if (S.sel) say(`「${ITEMS[S.sel]}」を 使う 所を タップしよう。`); render(); } return; }
+  if (d.item) {
+    if (to && to.dataset.act) return act(to.dataset.act, d.item);
+    if (to && to.dataset.item === 'lamp' && d.item === 'match') say('火のついた ランプを 持ち歩くのは きけん。置いてから 火を つけよう。');
+    return;
+  }
+  if (d.inScene && to && to.dataset.act) act(to.dataset.act, S.sel);
+});
+$('card').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || performance.now() - popAt < 300) return;
+  if (b.dataset.num) return typeNum(b.dataset.num);
+  if (b.dataset.key) return typeKey(b.dataset.key);
+  if (b.dataset.field) { cur = +b.dataset.field; return showQuiz(); }
+  if (b.dataset.bend) { const k = b.dataset.bend; if (S.bend.includes(k)) S.bend = S.bend.filter(x => x !== k); else if (S.bend.length < 2) S.bend.push(k); else return; bendCard(); popAt = 0; return; }
+  if (POP[b.dataset.pop]) POP[b.dataset.pop]();
+});
+if (DEBUG) { // 授業の前に 上の DEBUG を false に すると 消える
+  $('debug').hidden = false;
+  $('dNew').onclick = () => { if (!busy) POP.new(); };
+  $('dAll').onclick = () => { if (!busy) POP.demo(); };
+  $('dRoom').onclick = () => { if (!busy) resetRoom(S.room); };
+}
+$('bMemo').onclick = () => { if (!busy) memoCard(); };
+$('bHint').onclick = () => { if (!busy && !S.clear) hintCard(); };
+$('bMenu').onclick = () => { if (!busy) menuCard(); };
+
+/* ============ 時間（温度・じょう発・タイマー） ============ */
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(2, (now - lastTick) / 1000); lastTick = now;
+  if (!playing || S.clear) return; // メモや ヒントを 見ている 間も 時間は 進む
+  S.sec += dt; showTime();
+  if (busy) return;
+  let ch = false;
+  for (const p of ['A', 'B', 'C']) {
+    const on = S.lit && S.lampAt === p, goal = on ? S.goal : 20;
+    const moved = S.t[p] !== goal;
+    if (moved) { S.t[p] += goal > S.t[p] ? 10 : -10; ch = true; }
+    if (!on || S.t[p] !== goal) continue;
+    // 決めた 温度に なった。カギが 見えた ときだけ 火を つけたまま 待つ
+    if (p === 'C' && goal === 60 && !S.gotK1) { if (moved) say('60℃に なった。とけのこりが ぜんぶ とけて、底に カギが 見えた！\nタップして 取り出そう。'); continue; }
+    if (p === 'C' && goal === 60 && !S.cryst) { if (moved) say('60℃に なった。ミョウバンが ぜんぶ とけた。\nここから ミョウバンを 取り出すには…？'); continue; }
+    S.lit = false; ch = true;
+    say(`${goal}℃。${p === 'A' ? 'とけのこりは ほとんど へらない…' : p === 'B' ? '白く にごったままだ…' : goal === 60 ? 'ぜんぶ とけた。' : 'つぶは へったが、まだ 残っている…'} アルコールを 使い切って、火が 消えた。${p === 'C' && goal === 60 ? '' : '\n' + junk()}`);
+  }
+  if (S.lit && S.lampAt === 'stove' && !S.g.warm) { S.g.hot++; ch = true; if (S.g.hot >= 5) { S.g.warm = true; S.lit = false; sOpen(); say('温室が 25℃に なった。これなら 植物も 育ちそうだ。'); } }
+  if (S.lit && S.lampAt === 'dish' && S.dry < 5) { S.dry++; ch = true; if (S.dry === 5) { S.lit = false; note('salt'); sGet(); say(`水が じょう発して、食塩が 残った。\n……数字に 見えるぞ。「${CODE}」！（博士のメモに 書いた）`); } }
+  if (ch) render(); else if (Math.floor(S.sec) % 5 === 0) save();
+}, 1000);
+
+render(); say(''); showTime(); startCard();
+</script>
+</body>
+</html>
