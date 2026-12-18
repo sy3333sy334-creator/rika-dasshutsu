@@ -21,7 +21,9 @@
   .hud{border:0;border-radius:10px;background:#f4d58d;color:var(--ink);font-size:17px;font-weight:700;padding:8px 14px;min-height:42px;white-space:nowrap}
   .hud.sub{background:#cfe3e2}
   #goal{padding:0 12px 4px;color:#ffe8a3;font-size:16px;font-weight:700;line-height:1.35;min-height:22px}
-  #debug:not([hidden]){display:flex;gap:8px;align-items:center;padding:0 10px 4px;color:#9fb8ba;font-size:14px}
+  #debug:not([hidden]){display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;padding:0 10px 4px;color:#9fb8ba;font-size:14px}
+  #dBody{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap}#dBody[hidden]{display:none}
+  #debug button[data-droom]{border-color:#ffd43b;color:#ffe8a3}
   #debug button{border:1px solid #9fb8ba;border-radius:8px;background:none;color:#e9f1ef;font-size:14px;padding:4px 12px;min-height:30px;white-space:nowrap}
   #pop.dark{background:#04090bf2}
   .pic{width:100%;display:block;margin:4px 0}
@@ -96,7 +98,7 @@
     <button class="hud sub" id="bMenu">メニュー</button>
   </div>
   <div id="goal"></div>
-  <div id="debug" hidden>デバッグ：<button id="dNew">最初から</button><button id="dAll">全部 開ける</button><button id="dRoom">この部屋だけ やり直す</button></div>
+  <div id="debug" hidden><button id="dTog">デバッグ ▸</button><span id="dBody" hidden><button id="dNew">最初から</button><button id="dAll">全部 開ける</button><span>この部屋から チェック：</span></span></div>
   <div id="stage"><svg id="scene" viewBox="0 0 960 588" role="img" aria-label="研究所の部屋"></svg></div>
   <div id="msg" aria-live="polite"></div>
   <div id="bag"></div>
@@ -1365,8 +1367,14 @@ function resetRoom(r) {
     clock() { back(['hung', 'len', 'amp', 'wall2', 'bell', 'hand']); quizBack(['pair']); S.pages = S.pages.filter(n => n !== 4); ['omori', 'hari'].forEach(give); if (!Object.values(S.br).includes('b10')) give('b10'); },
     exit() { back(['clear']); quizBack(['exit']); S.bell = true; S.pages = [1, 2, 3, 4]; if (!Object.values(S.br).includes('b3')) give('b3'); },
   }[r];
-  if (!need) return say('デバッグ：ろうかでは 使えません。部屋に 入ってから おしてください。');
+  if (!need) return;
   need(); S.demo = true; JUNK.forEach(take); S.dark = null; closePop(); say(`デバッグ：${ROOMS[r]}の 謎を、解く前に もどしました。`); render();
+}
+function debugRoom(r) {
+  POP.demo(); S.room = r; resetRoom(r);
+  if (r === 'exit') S.cloud = 1; // 本番では、温室で 水を やった あとなので 雨の まま 出口に 着く
+  say(`デバッグ：「${ROOMS[r]}」の 謎を、解く前の ようすで 始めます。ほかの 部屋は ぜんぶ 解いた ことに なっています。${r === 'exit' ? '（本番と 同じく、外は 雨です）' : ''}`);
+  render();
 }
 function begin(t) { playing = true; closePop(); S.room = S.room || 'hall'; say(t); showTime(); render(); lastTick = performance.now(); if (S.dark !== null) darkCard(); }
 
@@ -1413,7 +1421,9 @@ if (DEBUG) { // 授業の前に 上の DEBUG を false に すると 消える
   $('debug').hidden = false;
   $('dNew').onclick = () => { if (!busy) POP.new(); };
   $('dAll').onclick = () => { if (!busy) POP.demo(); };
-  $('dRoom').onclick = () => { if (!busy) resetRoom(S.room); };
+  $('dTog').onclick = () => { const b = $('dBody'); b.hidden = !b.hidden; $('dTog').textContent = b.hidden ? 'デバッグ ▸' : 'デバッグ ▾'; };
+  // 部屋を えらぶと、ほかの 部屋は ぜんぶ 解いた ことに して、その 部屋の 謎だけを 解く前から 始める（通しで 遊ばずに 1部屋ずつ 確かめる）
+  ['hall', 'lab', 'sky', 'store', 'river', 'green', 'clock', 'exit'].forEach(r => { const b = document.createElement('button'); b.textContent = ROOMS[r]; b.dataset.droom = r; b.onclick = () => { if (!busy) debugRoom(r); }; $('dBody').appendChild(b); });
 }
 $('bMemo').onclick = () => { if (!busy) memoCard(); };
 $('bHint').onclick = () => { if (!busy && !S.clear) hintCard(); };
