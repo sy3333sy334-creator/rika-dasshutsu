@@ -20,6 +20,7 @@
   #time{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 6px}
   .hud{border:0;border-radius:10px;background:#f4d58d;color:var(--ink);font-size:17px;font-weight:700;padding:8px 14px;min-height:42px;white-space:nowrap}
   .hud.sub{background:#cfe3e2}
+  #goal{padding:0 12px 4px;color:#ffe8a3;font-size:16px;font-weight:700;line-height:1.35;min-height:22px}
   #debug:not([hidden]){display:flex;gap:8px;align-items:center;padding:0 10px 4px;color:#9fb8ba;font-size:14px}
   #debug button{border:1px solid #9fb8ba;border-radius:8px;background:none;color:#e9f1ef;font-size:14px;padding:4px 12px;min-height:30px;white-space:nowrap}
   #pop.dark{background:#04090bf2}
@@ -84,6 +85,7 @@
     <button class="hud sub" id="bHint">ヒント</button>
     <button class="hud sub" id="bMenu">メニュー</button>
   </div>
+  <div id="goal"></div>
   <div id="debug" hidden>デバッグ：<button id="dNew">最初から</button><button id="dAll">全部 開ける</button><button id="dRoom">この部屋だけ やり直す</button></div>
   <div id="stage"><svg id="scene" viewBox="0 0 960 588" role="img" aria-label="研究所の部屋"></svg></div>
   <div id="msg" aria-live="polite"></div>
@@ -102,7 +104,7 @@ const CODE = '407';         // 食塩で 出てくる 番号（気象室の 箱�
 const PEND_CM = 60;         // 左の ふりこの 長さ
 const KEY = 'rika-dasshutsu-v3';
 
-/* ---- 薬品室：知識で 解く 謎  ----
+/* ---- 薬品室：知識で 解く 謎 ----
    A＝食塩、B＝チョークの粉、C＝ミョウバン。名前は 画面に 出さない。どれも 水50mLに 25g 入っている。
    数は 一般に 知られている とける量（水50mLあたり）。学校の 教科書の 表と ちがえば ここを 合わせる */
 const PUT_G = 25;
@@ -197,7 +199,7 @@ const fresh = () => ({
   turn:'right',                                    // 荷物ロボットの 向き
   g:{seed:null, wet:false, warm:false, hot:0, cover:true, fert:false, stage:0, pollen:false, poll:false}, // 温室
   bend:[], bendOK:false, hand:false,               // 川のもけい・時計のはり
-  day:0, dl:['？','？','？'], fc:['?','?','?'], sky:false, cloud:2, dry:0, box:false, gotB10:false,
+  spot:null, sky:false, cloud:2, dry:0, box:false, gotB10:false,
   stones:{up:null, mid:null, low:null}, stoneSel:null, wall1:false, order:['close','wait','open'], ordSel:null,
   rock:true, cave:false, hung:false, len:30, amp:20, wall2:false, bell:false,
   br:{river:null, clock:null, exit:null, r1:null, r2:null}, clear:false,
@@ -399,29 +401,39 @@ function drawLab() {
 /* ============ 気象室 ============ */
 const CITY = { 熊本:[105, 262], 大阪:[232, 222], 東京:[330, 192] };
 const CLOUD = [[28, 236], [106, 240], [232, 200], [330, 170], [446, 178]];
-const mapArt = cloud => R(0, 0, 500, 320, '#cdeaf7', 8) + '<g fill="#b9d8a4" stroke="#7fa56a" stroke-width="2">' +
+const LAND = '<g fill="#b9d8a4" stroke="#7fa56a" stroke-width="2">' +
   '<path d="M0 0H74L60 60 34 104 48 156 62 190 44 202 18 172 0 182Z"/><path d="M90 235L115 222 132 235 128 262 115 292 98 294 86 265Z"/><path d="M155 250L185 240 206 247 192 264 162 268Z"/>' +
   '<path d="M135 222L170 205 215 198 250 180 275 165 300 160 318 130 330 95 345 70 365 72 368 100 360 135 352 165 345 190 330 206 300 208 270 215 245 232 232 250 218 238 200 226 165 229 140 235Z"/>' +
-  '<path d="M345 50L360 20 375 8 400 25 430 30 440 45 415 62 385 68 365 58Z"/></g>' +
-  `<g transform="translate(${CLOUD[cloud]})" fill="#ffffff" stroke="#8fa3b0" stroke-width="2"><path d="M-46 14 Q-62 -6 -38 -14 Q-30 -36 -6 -28 Q16 -42 30 -20 Q58 -20 48 8 Q44 22 22 18 Q0 28 -18 18 Q-36 26 -46 14Z"/></g>` +
-  Object.entries(CITY).map(([n, [x, y]]) => `<circle cx="${x}" cy="${y}" r="6" fill="#c92a2a"/>` + R(x - 24, y + 9, 48, 22, '#ffffffd9', 4) + T(x, y + 26, n, 17)).join('') +
-  T(24, 306, '← 西', 17, '#49606e', 'start') + T(476, 306, '東 →', 17, '#49606e', 'end');
-const PIC = [2, 0, 1];                       // 写真ア・イ・ウの 雲の 場所（きょう・おととい・きのう）
-const DL = ['きょう', 'おととい', 'きのう']; // 正しい 日
+  '<path d="M345 50L360 20 375 8 400 25 430 30 440 45 415 62 385 68 365 58Z"/></g>';
+const CLOUD_D = 'M-46 14 Q-62 -6 -38 -14 Q-30 -36 -6 -28 Q16 -42 30 -20 Q58 -20 48 8 Q44 22 22 18 Q0 28 -18 18 Q-36 26 -46 14Z';
+const cloudArt = (i, more = 'fill="#ffffff" stroke="#8fa3b0" stroke-width="2"') => `<g transform="translate(${CLOUD[i]})" ${more}><path d="${CLOUD_D}"/></g>`;
+// cloud：雲の 場所（null なら 雲なし）。big：小さく ならべる 地図用に、字と 点を 大きく する
+const mapArt = (cloud, big = false) => {
+  const f = big ? 30 : 17;
+  return R(0, 0, 500, 320, '#cdeaf7', 8) + LAND + (cloud === null ? '' : cloudArt(cloud)) +
+    Object.entries(CITY).map(([n, [x, y]]) => `<circle cx="${x}" cy="${y}" r="${big ? 9 : 6}" fill="#c92a2a"/>` + R(x - f * 1.4, y + 9, f * 2.8, f * 1.3, '#ffffffd9', 4) + T(x, y + 9 + f, n, f)).join('') +
+    (big ? T(12, 28, '西', 24, '#49606e', 'start') + T(488, 28, '東', 24, '#49606e', 'end') : T(24, 306, '← 西', 17, '#49606e', 'start') + T(476, 306, '東 →', 17, '#49606e', 'end'));
+};
+const SPOT = ['西の海の 上', '熊本の 上', '大阪の 上', '東京の 上', '東の海の 上']; // あす 雲が 来る所の えらび方（正解は 3）
 function drawSky() {
+  const head = (t, s) => T(291, 50, t, 21, '#ffd43b', 'middle', 'font-weight="700"') + T(291, 76, s, 15, '#fff');
+  const mini = (x, y, name, cloud, more = '', c = '#fff') => T(x + 125, y - 8, name, 17, c, 'middle', 'font-weight="700"') + `<g transform="translate(${x},${y}) scale(.5)">${mapArt(cloud, true)}${more}</g>`;
+  // ④ あすの 地図：5つの「？」から、雲が 来る所を 1つ えらぶ。fcCloud は 答え合わせで 動く 雲
+  const spots = [0, 1, 2, 3, 4].map(i => {
+    const [x, y] = CLOUD[i];
+    return A('spot:' + i, `<circle cx="${x}" cy="${y}" r="${i < 2 ? 39 : 50}" fill="#fff" opacity="0"/>` + (S.spot === i
+      ? cloudArt(i, 'fill="#fff3bf" stroke="#e0a100" stroke-width="6" stroke-dasharray="12 8"')
+      : `<circle cx="${x}" cy="${y}" r="30" fill="#ffffff80" stroke="#22303c" stroke-width="3" stroke-dasharray="8 6"/>` + T(x, y + 11, '？', 30)), SPOT[i]);
+  }).join('') + `<g id="fcCloud" opacity="0" pointer-events="none" transform="translate(${CLOUD[2]})"><path d="${CLOUD_D}" fill="#fff" stroke="#8fa3b0" stroke-width="3"/></g>`;
   const left = !S.sky
-    ? `<g transform="translate(40,82)">${mapArt(PIC[S.day])}</g>` +
-      ['ア', 'イ', 'ウ'].map((d, i) => A('day:' + i, R(44 + i * 104, 44, 96, 34, i === S.day ? '#ffd43b' : '#dee2e6', 6) + T(92 + i * 104, 67, `写真${d}`, 18), d)).join('') +
-      T(366, 67, '← 順番は ばらばら', 16, '#fff', 'start') +
-      A('dl', R(326, 334, 204, 36, S.dl[S.day] === '？' ? '#f1f3f5' : '#ffd43b', 7, 'stroke="#22303c" stroke-width="2"') + T(428, 358, `この写真は「${S.dl[S.day]}」`, 17), 'いつの写真か') +
-      T(48, 432, 'あす：', 19, '#fff', 'start') +
-      ['熊本', '大阪', '東京'].map((c, i) => A('fc:' + i, R(106 + i * 104, 408, 96, 38, S.fc[i] === '雨' ? '#748ffc' : S.fc[i] === '晴れ' ? '#ffd43b' : '#f1f3f5', 7, 'stroke="#22303c" stroke-width="2"') + T(154 + i * 104, 433, `${c} ${S.fc[i]}`, 17), c)).join('') +
-      button('forecast', 424, 406, 120, 40, '予報を出す')
-    : `<g transform="translate(40,82)">${mapArt(S.cloud)}</g>` + T(290, 66, '天気マシン：この研究所は 熊本にある', 19, '#fff') + button('next', 180, 408, 220, 42, '1日 進める ▶', '#1971c2');
+    ? head('あすの 天気を 予報せよ', '雲の 動きを 見て、あす 雲が 来る所を ④の 地図で タップしよう。') +
+      mini(36, 108, '① おととい', 0) + mini(296, 108, '② きのう', 1) + mini(36, 298, '③ きょう', 2) + mini(296, 298, '④ あす（雲は どこに 来る？）', null, spots, '#ffd43b') +
+      T(40, 492, `あす 雲が 来る所：${S.spot === null ? 'まだ えらんでいない' : SPOT[S.spot]}`, 17, '#fff', 'start') + button('forecast', 410, 466, 136, 40, '予報を出す')
+    : head('天気マシン', '「1日 進める」で 雲が 動き、研究所（熊本）の 天気が 変わる。') + `<g transform="translate(41,96)">${mapArt(S.cloud)}</g>` + button('next', 180, 440, 220, 44, '1日 進める ▶', '#1971c2');
   const dish = S.dry;
-  return roomBg('#3b5b7d', '#8c7a66') + R(28, 34, 526, 422, '#22303c', 10) + left + windowArt(596, 26, 130, 96) +
+  return roomBg('#3b5b7d', '#8c7a66') + R(28, 20, 526, 492, '#22303c', 10) + left + windowArt(596, 26, 130, 96) +
     paper('memoSky', 752, 26, 184, 108, ['箱の番号は', '食塩水の中に', 'かくれている。'], 19) +
-    R(580, 352, 364, 90, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') +
+    R(580, 352, 364, 90, '#d9a066', 4, 'stroke="#8a5a34" stroke-width="4"') + T(762, 406, '食塩水の 実験台', 19, '#4a2f1b', 'middle', 'font-weight="700"') +
     tripod(660, 266, 'heat:dish', `<path d="M606 226 Q612 264 660 264 Q708 264 714 226Z" fill="#f8f9fa" stroke="#8a98a5" stroke-width="4"/>` +
       (dish < 5 ? `<ellipse cx="660" cy="${230 + dish * 4}" rx="${50 - dish * 5}" ry="9" fill="#a9dcff"/>` +
         (S.lit && S.lampAt === 'dish' ? '<path d="M636 212 q-8 -14 0 -26 M660 208 q-8 -14 0 -26 M684 212 q-8 -14 0 -26" stroke="#e7f1f5" stroke-width="4" fill="none"/>' : '') + T(660, 176, '食塩水', 17, '#fff')
@@ -597,6 +609,7 @@ const DRAW = { hall:drawHall, lab:drawLab, sky:drawSky, river:drawRiver, clock:d
 function render() {
   $('scene').innerHTML = DRAW[S.room]() + (S.room === 'hall' ? '' : backArrow());
   $('room').textContent = ROOMS[S.room];
+  $('goal').textContent = goalText();
   $('bag').innerHTML = '<div class="lab">もちもの</div>' + S.items.map(i => `<button class="item ${S.sel === i ? 'on' : ''}" data-item="${i}" aria-pressed="${S.sel === i}">${icon(i)}<span>${ITEMS[i]}</span></button>`).join('') +
     (S.items.length ? '' : '<div class="lab">（まだ 何も 持っていない）</div>');
   save();
@@ -608,8 +621,11 @@ function penalty(sec) { S.pen += sec; showTime(); }
 function anim(ms, step, end) {
   busy = true; const t0 = performance.now();
   const f = now => {
-    const p = Math.min(1, (now - t0) / ms); step(p, (now - t0) / 1000);
-    if (p < 1) requestAnimationFrame(f); else { busy = false; end(); render(); }
+    // 画面を 描く 時刻（now）は、ボタンを おした 時刻（t0）より 少し 前に なる ことが ある。マイナスに しない
+    const sec = Math.max(0, now - t0) / 1000, p = Math.min(1, sec * 1000 / ms);
+    let ok = true;
+    try { step(p, sec); } catch (e) { ok = false; } // 動きの とちゅうで 何か あっても、止まった ままに しない
+    if (ok && p < 1) requestAnimationFrame(f); else { busy = false; end(); render(); }
   };
   requestAnimationFrame(f);
 }
@@ -619,7 +635,7 @@ function goRoom(r) {
   let extra = '';
   if (S.lit) { S.lit = false; extra = '火をつけたまま その場を はなれるのは きけん！ 火は 消しておいた。（アルコールは もう ない）\n'; } // 実験の 安全
   S.room = r; S.sel = null; S.ordSel = null; S.stoneSel = null;
-  say(extra + { hall:'どの部屋へ 行く？', lab:'薬品の においがする。いろいろな 所を 調べよう。', sky:S.sky ? '天気マシンが 動いている。' : '3日分の 雲の写真が、ばらばらに なっている。\nいつの写真かを 決めて、あすの天気を 予報しよう。',
+  say(extra + { hall:'どの部屋へ 行く？', lab:'薬品の においがする。いろいろな 所を 調べよう。', sky:S.sky ? '天気マシンが 動いている。' : '3日分の 雲の 写真が ならんでいる。雲は どちらへ 動いているだろう？',
     store:'荷物ロボットが いる。プログラムの あなは 2つ。', green:S.g.warm ? '温かい 温室だ。' : '温室なのに、とても 寒い。',
     river:S.wall1 ? '水門の プログラムで、水の流れを 変えられる。' : '石を 拾った場所に 分けると、右の かべが 開く。', clock:S.wall2 ? 'かねの プログラムが ある。' : '2つの ふりこが ある。', exit:S.bell ? 'とびらの プログラムが 見える。' : 'とびらは かたく しまっている。' }[r]);
   render();
@@ -707,13 +723,16 @@ const ACT = {
   },
   /* 気象室 */
   memoSky() { say('「箱の番号は 食塩水の中に かくれている」\n食塩だけを 取り出すには、どうすればいい？'); },
-  day(i) { S.day = +i; say(`写真${'アイウ'[S.day]}：${['大阪の 上に 雲が ある。', '日本の 西の海の 上に 雲が ある。', '熊本の 上に 雲が ある。'][S.day]}\nおととい・きのう・きょうの、どの日の 写真だろう？`); },
-  dl() { const o = ['おととい', 'きのう', 'きょう']; S.dl[S.day] = o[(o.indexOf(S.dl[S.day]) + 1) % 3]; say(`写真${'アイウ'[S.day]}は「${S.dl[S.day]}」の 写真だと 考えた。`); },
-  fc(i) { S.fc[+i] = S.fc[+i] === '晴れ' ? '雨' : '晴れ'; say(`あすの${['熊本', '大阪', '東京'][+i]}は「${S.fc[+i]}」と 予報する。`); },
+  spot(i) { S.spot = S.spot === +i ? null : +i; say(S.spot === null ? 'えらぶのを やめた。' : `あす、雲は「${SPOT[S.spot]}」に 来ると 予報する。よければ「予報を出す」を おそう。`); },
   forecast() {
-    if (S.fc.includes('?')) return say('3つの町の あすの天気を、ぜんぶ 決めよう。（タップで 晴れ・雨が 変わる）');
-    if (S.dl.includes('？')) return say('写真ア・イ・ウが いつの 写真かも、ぜんぶ 決めよう。（写真の 右下を タップ）');
-    if (S.fc.join() === '晴れ,晴れ,雨' && S.dl.join() === DL.join()) { S.sky = true; give('k2'); note('sky'); sOpen(); say('予報が 当たった！ 機械から「川のカギ」が 出てきた。\n天気マシンも 動きだした。（博士のメモに 書いた）'); } else { sBad(); say(`写真の日か 予報の どれかが ちがう。教科書で、雲の 動き方を 調べよう。\n${junk()}`); }
+    if (S.spot === null) return say('④「あす」の 地図で、雲が 来ると 思う 所を タップしよう。');
+    const c = $('scene').querySelector('#fcCloud'), [x0, y0] = CLOUD[2], [x1, y1] = CLOUD[3], ok = S.spot === 3;
+    say('あすに なった。雲は…');
+    // きょうの 雲（大阪）が、あすの 場所（東京）まで 動いて 見える
+    anim(2400, p => { const e = Math.min(1, p * 1.5); c.setAttribute('opacity', 1); c.setAttribute('transform', `translate(${x0 + (x1 - x0) * e},${y0 + (y1 - y0) * e})`); }, () => {
+      if (ok) { S.sky = true; give('k2'); note('sky'); sOpen(); return say('予報が 当たった！ 雲は 西から 東へ 動いて、東京の 上に 来た。東京は 雨、熊本は 晴れだ。\n機械から「川のカギ」が 出てきて、天気マシンが 動きだした。（博士のメモに 書いた）'); }
+      S.spot = null; sBad(); say(`はずれ…。雲は 西から 東へ 動いて、東京の 上に 来た。\n${junk()}`);
+    });
   },
   next() {
     S.cloud = (S.cloud + 1) % 5;
@@ -825,7 +844,7 @@ function runStore() {
   const g = GOODS[`${c},${r}`], robo = $('scene').querySelector('#robo');
   say('荷物ロボットが 動いている…');
   anim(path.length * 260, p => {
-    const t = p * (path.length - 1), i = Math.min(path.length - 2, Math.floor(t)), f = t - i, A0 = path[i], B0 = path[i + 1], [x0, y0] = cellXY(A0[0], A0[1]), [x1, y1] = cellXY(B0[0], B0[1]);
+    const t = p * (path.length - 1), i = Math.max(0, Math.min(path.length - 2, Math.floor(t))), f = t - i, A0 = path[i], B0 = path[i + 1], [x0, y0] = cellXY(A0[0], A0[1]), [x1, y1] = cellXY(B0[0], B0[1]);
     robo.setAttribute('transform', `translate(${x0 + (x1 - x0) * f},${y0 + (y1 - y0) * f}) rotate(${A0[2] + (B0[2] - A0[2]) * f})`);
   }, () => {
     if (bump) { sBad(); return say('ガシャン！ ロボットが たなか かべに ぶつかって、もどってきた。\nます目を 数えて、数と 向きを 考え直そう。'); }
@@ -970,11 +989,11 @@ const HINTS = {
   find:['薬品室で 開けられそうな 所を 全部 タップしてみよう。', 'たなに アルコールランプ、引き出しに マッチが ある。'],
   // 薬品室は 答えを 言わず、教科書の どこを 見るかを 言う
   alum:['教科書の「もののとけ方」で、水の温度と とける量の 表か グラフを さがそう。', '温度を上げたとき、とける量が 大きく ふえるのは 食塩？ ミョウバン？ 実験の記録の A・B・Cと くらべよう。', `どのビーカーにも ${PUT_G}g 入っている。${PUT_G}gが ぜんぶ とけるのは 何℃のときか、記録の表で 読もう。`],
-  words:['ランプの アルコールが ない。薬品室の たなに、言葉で開く アルコールの箱が ある。', '教科書の「もののとけ方」で、太い字の 言葉を さがそう。とけのこりを こす実験と、食塩を 取り出す実験の ページ。'],
+  words:['薬品室の たなに、言葉で 開く「アルコールの箱」が ある。ランプの アルコールは、そこで 手に入る。', '教科書の「もののとけ方」で、太い字の 言葉を さがそう。とけのこりを こす実験と、食塩を 取り出す実験の ページ。'],
   fill:['ランプは 空だ。薬品室の たなの箱にある アルコールの びんを 持って、ランプに 使おう。'],
   door1:['手に入れた カギを えらんで、ろうかの とびらで 使おう。'],
   mass:['薬品室の てんびんを 見よう。食塩は 見えないのに、左が 下がっている。なぜ？', '教科書の「もののとけ方」で、とかす前と とかした後の 重さを くらべた実験を さがそう。', '3つめは、実験の記録の どの行が ミョウバンかを 決めてから、入れた量と くらべよう。'],
-  sky:['教科書の「天気の変化」で、雲が どちらから どちらへ 動くかを さがそう。', 'その 向きに 合うように、写真ア・イ・ウを 古い順に ならべると…？', 'きょうの 雲は、あす どの町の 上に 来る？ 雲が 通りすぎた 町は？'],
+  sky:['教科書の「天気の変化」で、雲が どちらから どちらへ 動くかを さがそう。', '①おととい → ②きのう → ③きょうで、雲は どちらへ 動いた？ 同じ 向きに、もう1日ぶん 動かすと？'],
   salt:['気象室の 食塩水から、食塩だけを 取り出そう。冷やす？ 温める？', '水を じょう発させる。ランプと マッチは どこに 置いてきた？', `ランプを 食塩水の 皿の下に 置いて 火を つける。番号は ${CODE}。`],
   door2:['「川のカギ」を ろうかの 川の研究室で 使おう。'],
   stone:['石は 流されながら、ぶつかったり けずられたり する。', '上流は 大きくて 角ばった石。下流は 小さくて 丸い石。'],
@@ -1002,23 +1021,48 @@ const HINTS = {
   exit1:['「もし 天気＝晴れ なら」と 書いてある。まどの外を 見よう。', '気象室の 天気マシンで、熊本を 晴れに しよう。'],
   exit2:['カギあなは いくつ？', 'レンガ 3 を はめて スタート。'],
 };
-function step() {
-  const dry = !S.fuel && !S.lit ? (S.solved.words || has('alc') ? 'fill' : 'words') : null; // ランプが 空
+// 謎の 一覧：[ヒントの 名前, 部屋, もう 解いたか, 今 できるか, 今 ランプの 火が いるか]。上から 順に、進む 順番
+function todo() {
   const g = S.g, o = S.open, got = S.got, tools = S.lampAt !== 'cab' && S.drawer && has('match');
-  // [ヒント, 部屋, もう 解いたか, 今 できるか]。上から 順に、進む 順番
-  const list = [
-    ['find', 'lab', tools, true], [dry || 'alum', 'lab', S.gotK1, true], ['mass', 'lab', S.gotB5, true],
-    ['door1', 'hall', o.sky, S.gotK1], ['sky', 'sky', S.sky, o.sky], [S.dry < 5 && dry || 'salt', 'sky', S.gotB10, o.sky],
-    ['robo1', 'store', got.roshi, S.gotB5 && S.gotB10], [S.cryst === 0 && dry || 'cryst', 'lab', S.cryst === 2, got.roshi && got.ice], ['iceA', 'lab', got.seed && got.b6, got.ice],
+  return [
+    ['find', 'lab', tools, true], ['alum', 'lab', S.gotK1, true, true], ['mass', 'lab', S.gotB5, true],
+    ['door1', 'hall', o.sky, S.gotK1], ['sky', 'sky', S.sky, o.sky], ['salt', 'sky', S.gotB10, o.sky, S.dry < 5], ['words', 'lab', S.solved.words, S.cab],
+    ['robo1', 'store', got.roshi, S.gotB5 && S.gotB10], ['cryst', 'lab', S.cryst === 2, got.roshi && got.ice, S.cryst === 0], ['iceA', 'lab', got.seed && got.b6, got.ice],
     ['door2', 'hall', o.river, S.sky], ['stone', 'river', S.wall1, o.river], ['river', 'river', !S.rock, S.wall1 && S.gotB5], ['cave', 'river', S.cave, !S.rock],
     ['flow', 'river', S.solved.flow, o.river], ['bend', 'river', got.fude, S.solved.flow],
     ['green', 'hall', o.green, S.cryst === 2], ['robo2', 'store', got.fert, got.b6 && S.cave], ['robo3', 'store', got.lens, S.cave && S.gotB5],
-    [g.seed && g.wet && !g.warm && dry || 'sprout', 'green', g.stage > 0, o.green && got.seed], [got.fert ? 'grow' : 'robo2', 'green', g.stage > 1, g.stage === 1],
+    ['sprout', 'green', g.stage > 0, o.green && (has('seed') || !!g.seed), g.seed && g.wet && !g.warm], [got.fert ? 'grow' : 'robo2', 'green', g.stage > 1, g.stage === 1],
     ['poll', 'green', g.stage > 2, g.stage === 2], ['fruit', 'green', got.hari, g.stage === 3], [got.lens ? 'medaka' : 'robo3', 'green', S.solved.medaka, o.green],
     ['door3', 'hall', o.clock, S.cave], ['pend', 'clock', S.wall2, o.clock], ['pair', 'clock', S.solved.pair, o.clock], ['hand', 'clock', S.hand, got.hari && S.wall2], ['clock', 'clock', S.bell, S.hand && S.wall2],
     ['word', 'exit', S.solved.exit, S.bell && S.pages.length === 4], [rain() ? 'exit1' : 'exit2', 'exit', S.clear, S.solved.exit],
-  ].filter(([, , done, can]) => !done && can);
-  return (list.find(x => x[1] === S.room) || list[0] || ['exit2'])[0]; // 今 いる 部屋の 謎を 先に えらぶ
+  ];
+}
+function step() {
+  const list = todo().filter(([, , done, can]) => !done && can);
+  const x = list.find(x => x[1] === S.room) || list[0] || ['exit2']; // 今 いる 部屋の 謎を 先に えらぶ
+  const dry = !S.fuel && !S.lit ? (S.solved.words || has('alc') ? 'fill' : 'words') : null; // ランプが 空なら、先に その ヒント
+  return x[4] && dry || x[0];
+}
+// 画面の 上に ずっと 出す「いまの問題」。何を する 部屋かを 言う（やり方は 言わない）
+const GOALS = {
+  find:'使える 道具を さがそう', alum:'ミョウバンの ビーカーの 底から、カギを 取り出そう', mass:'てんびんの 下の 箱を、3つの 数で 開けよう',
+  words:'たなの「アルコールの箱」を、3つの 言葉で 開けよう',
+  cryst:'ミョウバンの 結晶を 取り出そう', iceA:'ビーカーAの 底の かげは 何だろう？',
+  sky:'雲の 動きを 見て、あすの 天気を 予報しよう', salt:'食塩水から 食塩を 取り出して、箱の 番号を 見つけよう',
+  robo1:'荷物ロボットに 荷物を 取ってきて もらおう', robo2:'荷物ロボットに 荷物を 取ってきて もらおう', robo3:'荷物ロボットに 荷物を 取ってきて もらおう',
+  stone:'石を 拾った 場所に 分けよう', river:'水門の プログラムで、岩を 動かそう', cave:'横あなを 調べよう', flow:'川の もけいの箱を、3つの 言葉で 開けよう', bend:'川の もけいで、川岸を 守ろう',
+  sprout:'種子を 発芽させよう', grow:'芽を 大きく 育てよう', poll:'花を 実に しよう', fruit:'実を 調べよう', medaka:'メダカの おすを 見分けて、箱を 開けよう',
+  pend:'2つの ふりこの リズムを そろえよう', pair:'「くらべる箱」を 開けよう', hand:'時計の はりを 取り付けよう', clock:'かねを 鳴らそう',
+  word:'合言葉を 見つけよう', exit1:'とびらの プログラムを 動かして、脱出しよう', exit2:'とびらの プログラムを 動かして、脱出しよう',
+};
+function goalText() {
+  if (S.clear) return '';
+  if (S.room === 'hall') return 'とびらを タップして、部屋へ 入ろう。カギの かかった とびらは、合う ものを 使うと 開く。';
+  const mine = todo().filter(x => x[1] === S.room && !x[2]);
+  if (!mine.length) return 'この部屋の 謎は 解けた。（道具や しかけは、また 使うことが ある）';
+  const key = k => S.room === 'green' ? { robo2:'grow', robo3:'medaka' }[k] || k : k; // 温室では、足りない 道具の 名前では なく 謎の 名前で 言う
+  const now = [...new Set(mine.filter(x => x[3]).map(x => GOALS[key(x[0])]))].slice(0, 2);
+  return now.length ? 'いまの問題：' + now.join('　／　') : 'この部屋の 謎を 解くには、まだ 何かが 足りない。ほかの 部屋も 調べよう。';
 }
 
 /* ============ まどの カード ============ */
@@ -1143,7 +1187,7 @@ function resetRoom(r) {
   const f = fresh(), back = keys => keys.forEach(k => { S[k] = f[k]; }), quizBack = ids => ids.forEach(i => { S.solved[i] = false; S.ans[i] = f.ans[i]; });
   const need = {
     lab() { back(['cab', 'drawer', 't', 'gotK1', 'gotB5', 'wetA', 'iceA', 'cryst', 'fuel', 'lit']); quizBack(['nums', 'words']); S.got.seed = S.got.b6 = false; ['k1', 'b5', 'b6', 'seed', 'kessho', 'match', 'lamp', 'alc'].forEach(take); S.lampAt = 'cab'; ['ice', 'roshi'].forEach(give); },
-    sky() { back(['day', 'dl', 'fc', 'sky', 'cloud', 'dry', 'box', 'gotB10', 'lit']); S.got.ice = false; ['ice', 'ice2', 'b10', 'k2'].forEach(take); if (!has('lamp')) { S.lampAt = 'inv'; give('lamp'); } S.fuel = true; ['match', 'alc'].forEach(give); },
+    sky() { back(['spot', 'sky', 'cloud', 'dry', 'box', 'gotB10', 'lit']); S.got.ice = false; ['ice', 'ice2', 'b10', 'k2'].forEach(take); if (!has('lamp')) { S.lampAt = 'inv'; give('lamp'); } S.fuel = true; ['match', 'alc'].forEach(give); },
     river() { back(['stones', 'stoneSel', 'wall1', 'order', 'ordSel', 'rock', 'cave', 'bend', 'bendOK']); quizBack(['flow']); S.got.fude = false; ['b3', 'k3', 'omori', 'fude'].forEach(take); if (!Object.values(S.br).includes('b5')) give('b5'); if (!Object.values(S.br).includes('b10')) give('b10'); },
     store() { ['roshi', 'fert', 'lens'].forEach(i => { S.got[i] = false; take(i); }); ['b3', 'b5', 'b6', 'b10'].forEach(b => { if (!Object.values(S.br).includes(b)) give(b); }); },
     green() { back(['g', 'lit']); quizBack(['medaka']); S.lens = S.got.hari = false; take('hari'); if (!has('lamp')) { S.lampAt = 'inv'; give('lamp'); } S.fuel = true; ['match', 'alc', 'seed', 'fert', 'fude', 'lens'].forEach(give); },
@@ -1176,7 +1220,8 @@ document.addEventListener('pointerup', e => {
   const to = actAt(e.clientX, e.clientY);
   // アルコールの びんを、もちものの ランプに 使う（タップでも ドラッグでも）
   if (!busy && (d.moved ? to && to.dataset.item === 'lamp' && d.item === 'alc' : d.item === 'lamp' && S.sel === 'alc')) { S.sel = null; refill(); return render(); }
-  if (d.item && !d.moved) { if (!busy) { S.sel = S.sel === d.item ? null : d.item; if (S.sel) say(`「${ITEMS[S.sel]}」を 使う 所を タップしよう。`); render(); } return; }
+  // 少し 動いても、同じ 道具の 上で はなしたら「タップ」と みなす（マウスだと 手が ぶれて えらべない ことが あるため）
+  if (d.item && (!d.moved || to && to.dataset.item === d.item)) { if (!busy) { S.sel = S.sel === d.item ? null : d.item; if (S.sel) say(`「${ITEMS[S.sel]}」を 使う 所を タップしよう。`); render(); } return; }
   if (d.item) {
     if (to && to.dataset.act) return act(to.dataset.act, d.item);
     if (to && to.dataset.item === 'lamp' && d.item === 'match') say('火のついた ランプを 持ち歩くのは きけん。置いてから 火を つけよう。');
